@@ -391,11 +391,11 @@ export function DashboardView() {
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="rounded-lg bg-emerald-500/10 p-2.5">
                   <p className="text-[9px] uppercase tracking-wide text-emerald-600">Income</p>
-                  <p className="mt-0.5 text-base font-bold text-emerald-600">${stats.week.income.toLocaleString()}</p>
+                  <p className="mt-0.5 text-base font-bold text-emerald-600">{stats.week.income.toLocaleString()} MAD</p>
                 </div>
                 <div className="rounded-lg bg-rose-500/10 p-2.5">
                   <p className="text-[9px] uppercase tracking-wide text-rose-500">Expenses</p>
-                  <p className="mt-0.5 text-base font-bold text-rose-500">${stats.week.expense.toLocaleString()}</p>
+                  <p className="mt-0.5 text-base font-bold text-rose-500">{stats.week.expense.toLocaleString()} MAD</p>
                 </div>
               </div>
             </SectionCard>

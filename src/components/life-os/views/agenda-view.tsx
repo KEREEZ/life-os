@@ -164,7 +164,7 @@ export function AgendaView() {
                             )}
                             {item.metadata?.amount != null && (
                               <span className="ml-1 text-[9px] font-semibold" style={{ color: item.metadata.kind === "income" ? "#10b981" : "#f43f5e" }}>
-                                ${item.metadata.amount}
+                                {item.metadata.amount} MAD
                               </span>
                             )}
                           </div>

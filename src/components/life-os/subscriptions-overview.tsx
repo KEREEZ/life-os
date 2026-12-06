@@ -67,16 +67,16 @@ export function SubscriptionsOverview() {
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-lg bg-emerald-500/10 p-2.5 text-center">
             <p className="text-[9px] font-semibold uppercase tracking-wide text-emerald-600">Income</p>
-            <p className="mt-0.5 text-base font-bold tabular-nums text-emerald-600">${monthlyIncome.toLocaleString()}</p>
+            <p className="mt-0.5 text-base font-bold tabular-nums text-emerald-600">{monthlyIncome.toLocaleString()} MAD</p>
           </div>
           <div className="rounded-lg bg-rose-500/10 p-2.5 text-center">
             <p className="text-[9px] font-semibold uppercase tracking-wide text-rose-500">Expenses</p>
-            <p className="mt-0.5 text-base font-bold tabular-nums text-rose-500">${(monthlyExpenses + monthlySubTotal).toLocaleString()}</p>
+            <p className="mt-0.5 text-base font-bold tabular-nums text-rose-500">{(monthlyExpenses + monthlySubTotal).toLocaleString()} MAD</p>
           </div>
           <div className="rounded-lg bg-muted p-2.5 text-center">
             <p className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Net</p>
             <p className={`mt-0.5 text-base font-bold tabular-nums ${net >= 0 ? "text-emerald-600" : "text-rose-500"}`}>
-              {net >= 0 ? "+" : "−"}${Math.abs(net).toLocaleString()}
+              {net >= 0 ? "+" : "−"}{Math.abs(net).toLocaleString()} MAD
             </p>
           </div>
         </div>
@@ -93,7 +93,7 @@ export function SubscriptionsOverview() {
               <div>
                 <h3 className="text-sm font-semibold">Subscriptions</h3>
                 <p className="text-[10px] text-muted-foreground">
-                  ${monthlySubTotal.toFixed(2)}/mo · ${yearlySubTotal.toFixed(0)}/yr
+                  {monthlySubTotal.toFixed(2)} MAD/mo · {yearlySubTotal.toFixed(0)} MAD/yr
                 </p>
               </div>
             </div>
@@ -119,7 +119,7 @@ export function SubscriptionsOverview() {
                   </p>
                 </div>
                 <span className="text-xs font-bold tabular-nums text-rose-500">
-                  ${Number(s.metadata?.amount).toFixed(2)}
+                  {Number(s.metadata?.amount).toFixed(2)} MAD
                 </span>
               </motion.button>
             ))}
@@ -153,7 +153,7 @@ export function SubscriptionsOverview() {
                   <div className="mb-1 flex items-center justify-between text-xs">
                     <span className="font-medium">{g.title}</span>
                     <span className="text-muted-foreground">
-                      ${current.toLocaleString()} / ${target.toLocaleString()}
+                      {current.toLocaleString()} MAD / {target.toLocaleString()} MAD
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">

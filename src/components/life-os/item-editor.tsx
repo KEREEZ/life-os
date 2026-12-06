@@ -321,7 +321,7 @@ export function ItemEditor() {
                     </Select>
                   </div>
                   <div>
-                    <FieldLabel>Amount ($)</FieldLabel>
+                    <FieldLabel>Amount (MAD)</FieldLabel>
                     <Input type="number" step="0.01" value={form.metadata.amount || ""} onChange={(e) => setMeta("amount", e.target.value)} className="h-9" placeholder="0.00" />
                   </div>
                   {form.metadata.kind !== "goal" && (

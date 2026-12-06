@@ -232,7 +232,7 @@ export function CalendarView() {
                         <p className="text-[11px] text-muted-foreground">
                           {m.name}
                           {it._dateField === "due" ? " · due" : it._dateField === "scheduled" ? " · scheduled" : ""}
-                          {it.metadata?.amount ? ` · $${it.metadata.amount}` : ""}
+                          {it.metadata?.amount ? ` · ${it.metadata.amount} MAD` : ""}
                         </p>
                       </div>
                     </motion.button>

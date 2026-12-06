@@ -100,7 +100,7 @@ export function InsightsView() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Reviews (30d)" value={data.reviewCount} icon="NotebookPen" color="#a78bfa" />
         <StatTile label="Avg consistency" value={`${Math.round(data.habitMatrix.reduce((s: number, h: any) => s + h.consistency, 0) / (data.habitMatrix.length || 1))}%`} icon="Repeat" color="#10b981" />
-        <StatTile label="Monthly net" value={`$${data.finance.net.toLocaleString()}`} icon="Wallet" color={data.finance.net >= 0 ? "#10b981" : "#f43f5e"} />
+        <StatTile label="Monthly net" value={`${data.finance.net.toLocaleString()} MAD`} icon="Wallet" color={data.finance.net >= 0 ? "#10b981" : "#f43f5e"} />
         <StatTile label="Active projects" value={data.projectHealth.length} icon="FolderKanban" color="#06b6d4" />
       </div>
 
@@ -203,16 +203,16 @@ export function InsightsView() {
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="rounded-xl bg-emerald-500/10 p-3">
               <div className="text-[10px] uppercase tracking-wide text-emerald-600">Income</div>
-              <div className="mt-1 text-xl font-bold text-emerald-600">${data.finance.income.toLocaleString()}</div>
+              <div className="mt-1 text-xl font-bold text-emerald-600">{data.finance.income.toLocaleString()} MAD</div>
             </div>
             <div className="rounded-xl bg-rose-500/10 p-3">
               <div className="text-[10px] uppercase tracking-wide text-rose-500">Expenses</div>
-              <div className="mt-1 text-xl font-bold text-rose-500">${data.finance.expenses.toLocaleString()}</div>
+              <div className="mt-1 text-xl font-bold text-rose-500">{data.finance.expenses.toLocaleString()} MAD</div>
             </div>
             <div className="rounded-xl bg-muted p-3">
               <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Net</div>
               <div className={`mt-1 text-xl font-bold ${data.finance.net >= 0 ? "text-emerald-600" : "text-rose-500"}`}>
-                {data.finance.net >= 0 ? "+" : "−"}${Math.abs(data.finance.net).toLocaleString()}
+                {data.finance.net >= 0 ? "+" : "−"}{Math.abs(data.finance.net).toLocaleString()} MAD
               </div>
             </div>
           </div>
@@ -221,7 +221,7 @@ export function InsightsView() {
               <span className="inline-flex items-center gap-1.5 text-amber-600">
                 <Icon name="Repeat" className="h-3.5 w-3.5" /> Monthly subscriptions
               </span>
-              <span className="font-semibold">${data.finance.subscriptions.toLocaleString()}/mo</span>
+              <span className="font-semibold">{data.finance.subscriptions.toLocaleString()} MAD/mo</span>
             </div>
           )}
           {data.finance.savingsGoals.length > 0 && (
@@ -231,7 +231,7 @@ export function InsightsView() {
                 <div key={i}>
                   <div className="mb-1 flex items-center justify-between text-xs">
                     <span className="font-medium">{g.title}</span>
-                    <span className="text-muted-foreground">${g.current.toLocaleString()} / ${g.target.toLocaleString()}</span>
+                    <span className="text-muted-foreground">{g.current.toLocaleString()} MAD / {g.target.toLocaleString()} MAD</span>
                   </div>
                   <Progress value={(g.current / g.target) * 100} className="h-1.5" />
                 </div>

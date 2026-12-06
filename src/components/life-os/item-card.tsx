@@ -129,7 +129,7 @@ export function ItemCard({ item, onClick, compact, showProject, className }: Ite
             ))}
           {item.metadata?.amount != null && (
             <span className="text-[11px] font-semibold" style={{ color: item.metadata.kind === "income" ? "#10b981" : "#f43f5e" }}>
-              {item.metadata.kind === "income" ? "+" : "−"}${Number(item.metadata.amount).toLocaleString()}
+              {item.metadata.kind === "income" ? "+" : "−"}{Number(item.metadata.amount).toLocaleString()} MAD
             </span>
           )}
           {item.metadata?.rating && (

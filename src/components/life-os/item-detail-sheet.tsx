@@ -440,7 +440,7 @@ function TypeHighlight({ item, typeMeta }: { item: any; typeMeta: any }) {
               className="mt-0.5 text-3xl font-bold tabular-nums"
               style={{ color: isIncome ? "#10b981" : isGoal ? "#3b82f6" : "#f43f5e" }}
             >
-              {isIncome ? "+" : isGoal ? "" : "−"}${Number(m.amount).toLocaleString()}
+              {isIncome ? "+" : isGoal ? "" : "−"}{Number(m.amount).toLocaleString()} MAD
             </p>
           </div>
           {m.recurring && m.recurring !== "one-time" && (
@@ -453,7 +453,7 @@ function TypeHighlight({ item, typeMeta }: { item: any; typeMeta: any }) {
         {isGoal && m.current != null && (
           <div className="mt-3">
             <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
-              <span>${Number(m.current).toLocaleString()} saved</span>
+              <span>{Number(m.current).toLocaleString()} MAD saved</span>
               <span>{Math.round((m.current / m.amount) * 100)}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">

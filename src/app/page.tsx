@@ -340,11 +340,11 @@ export default function LandingPage() {
                   <div className="grid grid-cols-2 gap-1.5">
                     <div className="rounded bg-emerald-500/10 p-1.5 text-center">
                       <p className="text-[8px] uppercase text-emerald-600">Income</p>
-                      <p className="text-xs font-bold text-emerald-600">$4,200</p>
+                      <p className="text-xs font-bold text-emerald-600">4,200 MAD</p>
                     </div>
                     <div className="rounded bg-rose-500/10 p-1.5 text-center">
                       <p className="text-[8px] uppercase text-rose-500">Expenses</p>
-                      <p className="text-xs font-bold text-rose-500">$1,635</p>
+                      <p className="text-xs font-bold text-rose-500">1,635 MAD</p>
                     </div>
                   </div>
                 </div>
