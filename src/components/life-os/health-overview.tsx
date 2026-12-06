@@ -7,8 +7,8 @@ import { motion } from "framer-motion";
 import { fmtDate, smartDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-export function HealthOverview() {
-  const { data } = useItems({ type: "symptom,medication,habit,event", status: "active,done" });
+export function HealthOverview({ domainId }: { domainId: string }) {
+  const { data } = useItems({ domain: domainId, type: "symptom,medication,habit,event", status: "active,done" });
   const { openItemDetail, openItemEditor } = useLifeOS();
 
   const items = data?.items || [];
@@ -35,7 +35,7 @@ export function HealthOverview() {
         </div>
         <p className="text-xs text-muted-foreground">Track symptoms, medications, and upcoming appointments in one place.</p>
         <button
-          onClick={() => openItemEditor({ type: "symptom" })}
+          onClick={() => openItemEditor({ type: "symptom", domainId })}
           className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-rose-500 hover:underline"
         >
           <Icon name="Plus" className="h-3 w-3" /> Log a symptom

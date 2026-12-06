@@ -122,7 +122,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
       {domainKey === "time_action" && <TimeActionOverview />}
       {domainKey === "network" && <FollowUpDue />}
       {domainKey === "growth" && <ReadingTracker />}
-      {domainKey === "health" && <HealthOverview />}
+      {domainKey === "health" && <HealthOverview domainId={domainRecord?.id || domainKey} />}
       {domainKey === "wealth" && <SubscriptionsOverview />}
       {domainKey === "creativity" && (
         <div className="grid gap-6 lg:grid-cols-2">
