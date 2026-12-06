@@ -20,6 +20,7 @@ export function CalendarView() {
   const { calendarLayers, toggleLayer, calendarLayerMode, setCalendarLayerMode, openItemDetail } = useLifeOS();
   const [cursor, setCursor] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<Date | null>(new Date());
+  const [showStudy, setShowStudy] = useState(false);
 
   const monthStart = startOfMonth(cursor);
   const monthEnd = endOfMonth(cursor);
@@ -40,10 +41,12 @@ export function CalendarView() {
   const dayMap = useMemo(() => {
     const m: Record<string, any[]> = {};
     if (data?.days) {
-      for (const [k, v] of Object.entries(data.days)) m[k] = v as any[];
+      for (const [k, v] of Object.entries(data.days)) {
+        m[k] = (v as any[]).filter((item) => showStudy || !item.metadata?.studyPlan);
+      }
     }
     return m;
-  }, [data]);
+  }, [data, showStudy]);
 
   const layers = calendarLayerMode === "type" ? ITEM_TYPES.map((t) => ({ id: t.type, name: t.name, color: t.color, icon: t.icon })) : DOMAINS.map((d) => ({ id: d.key, name: d.name, color: d.color, icon: d.icon }));
 
@@ -70,6 +73,14 @@ export function CalendarView() {
           </div>
         }
       />
+
+      <div className="flex items-center gap-3 rounded-lg border border-border/60 p-3">
+        <Toggle pressed={showStudy} onPressedChange={setShowStudy} aria-label="Show study plan" variant="outline" className="gap-2">
+          <Icon name="BookOpen" className="h-4 w-4" />
+          {showStudy ? "Study: visible" : "Study: hidden"}
+        </Toggle>
+        <span className="text-xs text-muted-foreground">Show or hide scheduled study sessions. Exams and other events stay visible.</span>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
         {/* Calendar grid */}
