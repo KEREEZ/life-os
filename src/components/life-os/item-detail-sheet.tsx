@@ -424,6 +424,8 @@ function TypeHighlight({ item, typeMeta }: { item: any; typeMeta: any }) {
   if (item.type === "finance" && m.amount != null) {
     const isIncome = m.kind === "income";
     const isGoal = m.kind === "goal";
+    const isBudget = m.kind === "budget";
+    const isOpening = m.openingBalance === true;
     return (
       <motion.div
         initial={{ opacity: 0, y: 4 }}
@@ -434,13 +436,13 @@ function TypeHighlight({ item, typeMeta }: { item: any; typeMeta: any }) {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isGoal ? "Savings goal" : isIncome ? "Income" : "Expense"}
+              {isBudget ? "Monthly budget" : isOpening ? "Opening balance" : isGoal ? "Savings goal" : isIncome ? "Income" : "Expense"}
             </p>
             <p
               className="mt-0.5 text-3xl font-bold tabular-nums"
               style={{ color: isIncome ? "#10b981" : isGoal ? "#3b82f6" : "#f43f5e" }}
             >
-              {isIncome ? "+" : isGoal ? "" : "−"}{Number(m.amount).toLocaleString()} MAD
+              {isBudget || isOpening || isGoal ? "" : isIncome ? "+" : "−"}{Number(m.amount).toLocaleString()} {m.currency || "MAD"}
             </p>
           </div>
           {m.recurring && m.recurring !== "one-time" && (

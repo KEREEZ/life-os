@@ -13,7 +13,7 @@ import { useState } from "react";
 import { FollowUpDue } from "../follow-up-due";
 import { ReadingTracker } from "../reading-tracker";
 import { HealthOverview } from "../health-overview";
-import { SubscriptionsOverview } from "../subscriptions-overview";
+import { WealthDashboard } from "../wealth-dashboard";
 import { IdeaVault } from "../idea-vault";
 import { BucketList } from "../bucket-list";
 import { AdminQuickActions } from "../admin-quick-actions";
@@ -72,7 +72,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
       />
 
       {/* Hero domain card */}
-      <motion.div
+      {domainKey !== "wealth" && <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         className="relative overflow-hidden rounded-3xl border border-border/60 p-6"
@@ -96,7 +96,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
             </>
           )}
         </div>
-      </motion.div>
+      </motion.div>}
 
       {/* Sanctuary call-to-action for Mind & Soul */}
       {domainKey === "mind_soul" && (
@@ -123,7 +123,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
       {domainKey === "network" && <FollowUpDue />}
       {domainKey === "growth" && <ReadingTracker />}
       {domainKey === "health" && <HealthOverview domainId={domainRecord?.id || domainKey} />}
-      {domainKey === "wealth" && <SubscriptionsOverview />}
+      {domainKey === "wealth" && <WealthDashboard domainId={domainRecord?.id} />}
       {domainKey === "creativity" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <IdeaVault />

@@ -36,6 +36,8 @@ export async function GET(req: NextRequest) {
         it.title,
         meta.kind || "",
         meta.amount || "",
+        meta.currency || "MAD",
+        meta.category || "",
         meta.recurring || "one-time",
         it.dueDate ? new Date(it.dueDate).toISOString().slice(0, 10) : "",
         it.status,
@@ -43,7 +45,7 @@ export async function GET(req: NextRequest) {
         it.project?.name || "",
       ];
     });
-    const csv = toCSV(rows, ["Title", "Kind", "Amount", "Recurrence", "Date", "Status", "Domain", "Project"]);
+    const csv = toCSV(rows, ["Title", "Kind", "Amount", "Currency", "Category", "Recurrence", "Date", "Status", "Domain", "Project"]);
     return new Response(csv, {
       headers: {
         "Content-Type": "text/csv",

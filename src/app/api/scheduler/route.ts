@@ -29,6 +29,7 @@ export async function POST() {
     const periods: Record<string, number> = {
       weekly: 7,
       monthly: 30,
+      quarterly: 91,
       yearly: 365,
     };
     const days = periods[meta.recurring] || 30;

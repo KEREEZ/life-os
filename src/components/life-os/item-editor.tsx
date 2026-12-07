@@ -92,8 +92,16 @@ export function ItemEditor() {
       tagNames: form.tagNames,
     };
     // type-specific metadata
-    if (form.type === "finance" && form.metadata.amount) {
-      payload.metadata = { ...form.metadata, amount: Number(form.metadata.amount) };
+    if (form.type === "finance") {
+      const amount = Number(form.metadata.amount);
+      if (!Number.isFinite(amount) || amount <= 0) { notify.error("Enter a positive amount"); return; }
+      payload.metadata = { ...form.metadata, kind: form.metadata.kind || "expense", currency: form.metadata.currency || "MAD", amount };
+      if (form.metadata.kind === "goal") payload.metadata.current = Number(form.metadata.current) || 0;
+      if (form.metadata.kind === "budget") {
+        payload.metadata.category = form.metadata.category?.trim() || "Other";
+        delete payload.metadata.recurring;
+        payload.dueDate = null;
+      }
     } else if (form.type === "habit") {
       payload.metadata = { ...form.metadata, target: Number(form.metadata.target) || 1 };
     } else if (form.type === "bookmark") {
@@ -317,22 +325,26 @@ export function ItemEditor() {
                         <SelectItem value="expense">Expense</SelectItem>
                         <SelectItem value="income">Income</SelectItem>
                         <SelectItem value="goal">Savings goal</SelectItem>
+                        <SelectItem value="budget">Monthly budget</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <FieldLabel>Amount (MAD)</FieldLabel>
+                    <FieldLabel>Amount ({form.metadata.currency || "MAD"})</FieldLabel>
                     <Input type="number" step="0.01" value={form.metadata.amount || ""} onChange={(e) => setMeta("amount", e.target.value)} className="h-9" placeholder="0.00" />
                   </div>
-                  {form.metadata.kind !== "goal" && (
+                  {form.metadata.kind !== "goal" && <div className="col-span-2"><FieldLabel>Category</FieldLabel><Input list="finance-categories" value={form.metadata.category || ""} onChange={(e) => setMeta("category", e.target.value)} placeholder="Choose or enter a category" className="h-9"/><datalist id="finance-categories">{["Food","Transport","Shopping","Health","Education","Gaming","Entertainment","Bills","Other"].map(c => <option key={c} value={c}/>)}</datalist></div>}
+                  {form.metadata.kind === "goal" && <div className="col-span-2"><FieldLabel>Current savings</FieldLabel><Input type="number" min="0" step="0.01" value={form.metadata.current ?? ""} onChange={e=>setMeta("current",e.target.value)} className="h-9"/></div>}
+                  {form.metadata.kind !== "goal" && form.metadata.kind !== "budget" && (
                     <div className="col-span-2">
                       <FieldLabel>Recurrence</FieldLabel>
-                      <Select value={form.metadata.recurring || "one-time"} onValueChange={(v) => setMeta("recurring", v)}>
+                      <Select value={form.metadata.recurring || "one-time"} onValueChange={(v) => {setMeta("recurring", v); if (!form.id) set("status", v === "one-time" ? "done" : "active");}}>
                         <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="one-time">One-time</SelectItem>
                           <SelectItem value="monthly">Monthly</SelectItem>
                           <SelectItem value="weekly">Weekly</SelectItem>
+                          <SelectItem value="quarterly">Quarterly</SelectItem>
                           <SelectItem value="yearly">Yearly</SelectItem>
                         </SelectContent>
                       </Select>

@@ -71,7 +71,7 @@ export async function GET() {
 
   const weekFinance = upcomingFinance.map((f) => safeParseItem(f));
   const weekExpense = weekFinance.filter((f) => f.metadata?.kind === "expense").reduce((s, f) => s + (f.metadata?.amount || 0), 0);
-  const weekIncome = weekFinance.filter((f) => f.metadata?.kind === "income").reduce((s, f) => s + (f.metadata?.amount || 0), 0);
+  const weekIncome = weekFinance.filter((f) => f.metadata?.kind === "income" && !f.metadata?.openingBalance && (!f.metadata?.currency || f.metadata.currency === "MAD")).reduce((s, f) => s + (Number(f.metadata?.amount) || 0), 0);
 
   return ok({
     inboxCount,
