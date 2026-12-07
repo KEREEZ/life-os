@@ -5,6 +5,11 @@
   "id": "/",
   "start_url": "/app",
   "scope": "/",
+  "share_target": {
+    "action": "/app",
+    "method": "GET",
+    "params": { "title": "shareTitle", "text": "shareText", "url": "shareUrl" }
+  },
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#10b981",
