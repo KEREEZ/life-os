@@ -9,6 +9,7 @@ import { MoodCheckIn } from "../mood-check-in";
 import { OnThisDay } from "../on-this-day";
 import { FollowUpDue } from "../follow-up-due";
 import { ReadingTracker } from "../reading-tracker";
+import { IntelligencePanel } from "../intelligence-panel";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DOMAINS, ITEM_TYPE_MAP } from "@/lib/constants";
@@ -214,6 +215,7 @@ export function DashboardView() {
         </button>
       </div>
 
+      <IntelligencePanel />
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Today's focus — main column */}
         <div className="space-y-6 lg:col-span-2">
