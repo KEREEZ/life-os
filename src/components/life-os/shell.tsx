@@ -27,9 +27,19 @@ import { JournalEditorView } from "./views/journal-editor-view";
 import { SettingsView } from "./views/settings-view";
 import { Icon } from "./icon";
 import { useEffect } from "react";
+import { shareDraft } from "@/lib/imports";
 
 export function Shell() {
-  const { view, setQuickCaptureOpen, setCommandOpen, setView } = useLifeOS();
+  const { view, setQuickCaptureOpen, setCommandOpen, setView, openItemEditor } = useLifeOS();
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const draft = shareDraft(url.searchParams);
+    if (!draft) return;
+    for (const key of ['shareTitle','shareText','shareUrl']) url.searchParams.delete(key);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    openItemEditor(draft);
+  }, [openItemEditor]);
 
   // global hotkeys: "/" focuses search, "g + key" Vim-style navigation
   useEffect(() => {

@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Plus, Wallet, T
 import { useItems } from '@/lib/hooks';
 import { useLifeOS } from '@/store/life-os';
 import { amountOf, categoryOf, currencyOf, dateOf, financeSummary } from '@/lib/finance';
+import { BankImport } from './bank-import';
 
 const colors = ['#10b981','#6366f1','#f59e0b','#ec4899','#0ea5e9','#a78bfa','#f97316','#64748b'];
 const money = (n:number,c='MAD') => `${n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})} ${c}`;
@@ -33,6 +34,7 @@ export function WealthDashboard({domainId}:{domainId?:string}) {
       <p className="relative mt-4 break-words text-3xl font-semibold tracking-tight sm:text-5xl">{money(s.balance)}</p><p className="mt-2 text-xs text-emerald-100/70">Opening balances + recorded income − expenses</p>
       <div className="relative mt-6 grid grid-cols-2 gap-3"><button onClick={()=>add('expense')} className="flex items-center justify-center gap-2 rounded-2xl bg-white px-3 py-3 text-sm font-semibold text-[#123e36] hover:bg-emerald-50"><ArrowUpRight size={18}/> Expense</button><button onClick={()=>add('income')} className="flex items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3 py-3 text-sm font-semibold hover:bg-white/20"><ArrowDownLeft size={18}/> Income</button></div>
     </section>
+    <BankImport />
     <div className="flex items-center justify-between px-1"><button aria-label="Previous month" onClick={()=>move(-1)} className="rounded-xl border p-2 hover:bg-muted"><ChevronLeft size={18}/></button><h3 className="text-sm font-semibold">{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}</h3><button aria-label="Next month" disabled={month>=today.slice(0,7)} onClick={()=>move(1)} className="rounded-xl border p-2 hover:bg-muted disabled:opacity-30"><ChevronRight size={18}/></button></div>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[{label:'Income',value:s.income,color:'text-emerald-500',Icon:ArrowDownLeft},{label:'Expenses',value:s.expenses,color:'text-rose-500',Icon:ArrowUpRight},{label:'Net cashflow',value:s.net,color:s.net>=0?'text-emerald-500':'text-rose-500',Icon:Wallet}].map(({label,value,color,Icon},i)=><div key={label} className={`${panel} ${i===2?'col-span-2 sm:col-span-1':''}`}><div className={`flex items-center gap-2 text-xs font-medium ${color}`}><Icon size={16}/>{label}</div><p className="mt-2 break-words text-lg font-semibold tracking-tight sm:text-xl">{money(value)}</p></div>)}</div>
     <div className="grid gap-4 lg:grid-cols-2">
