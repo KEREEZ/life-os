@@ -45,7 +45,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
     network: ["contact", "event", "task", "note"],
     growth: ["bookmark", "note", "goal"],
     creativity: ["idea", "bookmark", "event", "note", "milestone"],
-    admin: ["task", "document", "note"],
+    admin: ["task", "document", "note", "bookmark"],
   };
   const qtypes = quickTypes[domainKey] || ["task", "note"];
 
@@ -53,7 +53,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
     <div className="space-y-6" aria-busy={isLoading}>
       <PageHeader
         title={domainMeta.name}
-        subtitle={domainMeta.description}
+        subtitle={domainKey === "admin" ? "Deadlines, follow-ups and useful records." : domainMeta.description}
         icon={domainMeta.icon}
         color={domainMeta.color}
         actions={
@@ -61,7 +61,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
             {qtypes.map((t) => {
               const m = ITEM_TYPE_MAP[t];
               return (
-                <Button key={t} variant="outline" size="sm" onClick={() => openItemEditor({ type: t, domainId: domainRecord?.id })} className="gap-1.5">
+                <Button key={t} aria-label={`Add ${m.name.toLowerCase()}`} variant="outline" size="sm" onClick={() => openItemEditor({ type: t, domainId: domainKey === "admin" ? domainRecord?.id || domainKey : domainRecord?.id })} className="gap-1.5">
                   <Icon name={m.icon} className="h-3.5 w-3.5" style={{ color: m.color }} />
                   <span className="hidden sm:inline">{m.name}</span>
                 </Button>
@@ -72,7 +72,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
       />
 
       {/* Hero domain card */}
-      {domainKey !== "wealth" && <motion.div
+      {domainKey !== "wealth" && domainKey !== "admin" && <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         className="relative overflow-hidden rounded-3xl border border-border/60 p-6"
@@ -130,7 +130,12 @@ export function DomainView({ domainKey }: { domainKey: string }) {
           <BucketList />
         </div>
       )}
-      {domainKey === "admin" && <AdminQuickActions />}
+      {domainKey === "admin" && (
+        <>
+          <AdminQuickActions domainId={domainRecord?.id || domainKey} items={items} loading={isLoading} />
+          <h2 id="admin-records" className="scroll-mt-24 text-lg font-semibold">All Admin records</h2>
+        </>
+      )}
 
       {/* Type filter chips */}
       {types.length > 0 && (
@@ -166,7 +171,7 @@ export function DomainView({ domainKey }: { domainKey: string }) {
           icon={domainMeta.icon}
           title={`Nothing in ${domainMeta.short} yet`}
           description={`Start capturing ${domainMeta.name.toLowerCase()} items. They'll appear here and connect to your projects.`}
-          action={{ label: "Add item", onClick: () => openItemEditor({ type: qtypes[0], domainId: domainRecord?.id }) }}
+          action={{ label: "Add item", onClick: () => openItemEditor({ type: qtypes[0], domainId: domainKey === "admin" ? domainRecord?.id || domainKey : domainRecord?.id }) }}
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

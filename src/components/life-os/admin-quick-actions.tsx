@@ -1,181 +1,138 @@
 "use client";
 
-import { useItems } from "@/lib/hooks";
-import { useLifeOS } from "@/store/life-os";
-import { Icon } from "./icon";
-import { motion } from "framer-motion";
+import { type ReactNode } from "react";
+import { useUpdateItem } from "@/lib/hooks";
+import { adminDate, adminLink, getAdminDesk, type AdminItem } from "@/lib/admin-queue";
 import { smartDate, dateColor } from "@/lib/dates";
+import { notify } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useLifeOS } from "@/store/life-os";
+import { Button } from "@/components/ui/button";
+import { Icon } from "./icon";
 
-export function AdminQuickActions() {
-  const { data } = useItems({ type: "task,document", status: "active,done" });
+export function AdminQuickActions({ domainId, items, loading }: {
+  domainId: string;
+  items: AdminItem[];
+  loading: boolean;
+}) {
   const { openItemDetail, openItemEditor } = useLifeOS();
+  const update = useUpdateItem();
+  const { next, waiting, references, overdue, dueSoon } = getAdminDesk(items, domainId);
 
-  const items = data?.items || [];
-  const tasks = items.filter((i: any) => i.type === "task");
-  const documents = items.filter((i: any) => i.type === "document");
+  function move(item: AdminItem, stage: "next" | "waiting") {
+    update.mutate({ id: item.id, metadata: { ...item.metadata, adminStage: stage } }, {
+      onSuccess: () => notify.success(stage === "waiting" ? "Moved to Waiting on" : "Moved to Next up"),
+      onError: () => notify.error("Couldn’t move this item. Try again."),
+    });
+  }
 
-  // Maintenance tasks (home-related)
-  const maintenance = tasks.filter((t: any) =>
-    /filter|hvac|repair|fix|replace|clean|inspect|maintenance/i.test(t.title)
-  );
-  // Grocery/shopping tasks
-  const groceries = tasks.filter((t: any) => /grocery|groceries|buy|shopping|list/i.test(t.title));
-  // Other admin tasks
-  const otherTasks = tasks.filter((t: any) => !maintenance.includes(t) && !groceries.includes(t));
-
-  if (items.length === 0) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-dashed border-border/60 bg-card/30 p-4"
-      >
-        <div className="mb-2 flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-500/15 text-zinc-600">
-            <Icon name="Home" className="h-3.5 w-3.5" />
-          </span>
-          <h3 className="text-sm font-semibold">Home & Admin</h3>
+  function lane(rows: AdminItem[], queued: boolean) {
+    if (!rows.length) {
+      return <p className="p-3 text-sm text-muted-foreground">{queued
+        ? "Nothing waiting. Use Wait on a task when someone else has the next move."
+        : "Nothing in the queue. Add an action when something needs doing."}</p>;
+    }
+    return rows.slice(0, 6).map(item => {
+      const due = adminDate(item);
+      return (
+        <div className="flex min-w-0 items-center gap-2 rounded-xl border border-border/50 bg-background/55 p-2.5" key={item.id}>
+          <button type="button" className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary"
+            onClick={() => openItemDetail(item.id)}>
+            <span className="block break-words text-sm font-medium">{item.title}</span>
+            {due && <span className={cn("text-xs", dateColor(due))}>{smartDate(due)}</span>}
+          </button>
+          <Button variant="ghost" size="sm" disabled={update.isPending}
+            aria-label={queued ? `Resume ${item.title}` : `Move ${item.title} to waiting`}
+            className="shrink-0 text-xs" onClick={() => move(item, queued ? "next" : "waiting")}>
+            {queued ? "Resume" : "Wait"}
+          </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Track home maintenance, grocery lists, and important documents.</p>
-        <button
-          onClick={() => openItemEditor({ type: "task" })}
-          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:underline"
-        >
-          <Icon name="Plus" className="h-3 w-3" /> Add a task
-        </button>
-      </motion.div>
-    );
+      );
+    });
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="space-y-3"
-    >
-      {/* Grocery list */}
-      {groceries.length > 0 && (
-        <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-transparent p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600">
-              <Icon name="ShoppingCart" className="h-3.5 w-3.5" />
-            </span>
-            <h3 className="text-sm font-semibold">Shopping list</h3>
+    <section className="space-y-4" aria-label="Admin dashboard" aria-busy={loading}>
+      <div className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/12 via-card to-cyan-500/8 p-5 sm:p-7">
+        <span className="pointer-events-none absolute -right-12 -top-28 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0">
+            <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-violet-700 dark:text-violet-300">
+              <Icon name="PanelsTopLeft" className="h-4 w-4" /> Admin desk
+            </div>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Keep the loose ends in one place.</h2>
+            <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">Paperwork, follow-ups and references, separate from your study queue.</p>
           </div>
-          <div className="space-y-1">
-            {groceries.map((g: any, i: number) => (
-              <motion.button
-                key={g.id}
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.05 }}
-                onClick={() => openItemDetail(g.id)}
-                className="group flex w-full items-center gap-2 rounded-lg p-2 text-left transition-all hover:bg-background/60"
-              >
-                <span className={cn(
-                  "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2 transition-all",
-                  g.status === "done" ? "border-emerald-500 bg-emerald-500 text-white" : "border-muted-foreground/30"
-                )}>
-                  {g.status === "done" && <Icon name="Check" className="h-3 w-3" strokeWidth={3} />}
-                </span>
-                <span className={cn("flex-1 text-xs font-medium", g.status === "done" && "text-muted-foreground line-through")}>
-                  {g.title}
-                </span>
-                {g.dueDate && (
-                  <span className={cn("text-[10px]", dateColor(g.dueDate))}>{smartDate(g.dueDate)}</span>
-                )}
-              </motion.button>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => openItemEditor({ type: "task", domainId })}>
+              <Icon name="Plus" /> Add action
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => openItemEditor({ type: "bookmark", domainId })}>
+              <Icon name="Bookmark" /> Add link
+            </Button>
           </div>
         </div>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        {/* Home maintenance */}
-        {maintenance.length > 0 && (
-          <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-transparent p-3">
-            <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-600">
-              <Icon name="Wrench" className="h-3 w-3" />
-              Maintenance
-            </h4>
-            <div className="space-y-1">
-              {maintenance.slice(0, 4).map((m: any) => (
-                <button
-                  key={m.id}
-                  onClick={() => openItemDetail(m.id)}
-                  className="flex w-full items-center gap-2 rounded-lg p-1.5 text-left transition-all hover:bg-muted/40"
-                >
-                  <span className={cn(
-                    "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2",
-                    m.status === "done" ? "border-emerald-500 bg-emerald-500 text-white" : "border-amber-500/40"
-                  )}>
-                    {m.status === "done" && <Icon name="Check" className="h-2.5 w-2.5" strokeWidth={3} />}
-                  </span>
-                  <span className={cn("flex-1 truncate text-xs font-medium", m.status === "done" && "text-muted-foreground line-through")}>
-                    {m.title}
-                  </span>
-                  {m.dueDate && <span className={cn("text-[10px]", dateColor(m.dueDate))}>{smartDate(m.dueDate)}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Documents */}
-        {documents.length > 0 && (
-          <div className="rounded-2xl border border-border/50 bg-card/30 p-3">
-            <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <Icon name="FileText" className="h-3 w-3" />
-              Documents
-            </h4>
-            <div className="space-y-1">
-              {documents.slice(0, 4).map((d: any) => (
-                <button
-                  key={d.id}
-                  onClick={() => openItemDetail(d.id)}
-                  className="flex w-full items-center gap-2 rounded-lg p-1.5 text-left transition-all hover:bg-muted/40"
-                >
-                  <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded bg-zinc-500/10 text-zinc-600">
-                    <Icon name="FileText" className="h-3 w-3" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium">{d.title}</p>
-                    {d.metadata?.category && <p className="text-[10px] text-muted-foreground">{d.metadata.category}</p>}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <dl className="relative mt-5 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+          <Stat label="Next up" value={loading ? null : next.length} />
+          <Stat label="Due in 7 days" value={loading ? null : dueSoon} />
+          <Stat label="Overdue" value={loading ? null : overdue} warn={overdue > 0} />
+          <Stat label="Waiting on" value={loading ? null : waiting.length} />
+        </dl>
       </div>
-
-      {/* Other admin tasks */}
-      {otherTasks.length > 0 && (
-        <div className="rounded-2xl border border-border/50 bg-card/30 p-3">
-          <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <Icon name="ClipboardList" className="h-3 w-3" />
-            Other tasks
-          </h4>
-          <div className="flex flex-wrap gap-1.5">
-            {otherTasks.slice(0, 6).map((t: any) => (
-              <button
-                key={t.id}
-                onClick={() => openItemDetail(t.id)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-all",
-                  t.status === "done"
-                    ? "border-emerald-500/20 bg-emerald-500/5 text-muted-foreground line-through"
-                    : "border-border/40 bg-background/40 hover:bg-background"
-                )}
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full", t.status === "done" ? "bg-emerald-500" : "bg-zinc-400")} />
-                {t.title}
-              </button>
-            ))}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Next up" icon="ListTodo" color="text-violet-700 dark:text-violet-300"
+          count={next.length} hint="Dated actions first.">
+          {loading ? <Loading /> : lane(next, false)}
+        </Panel>
+        <Panel title="Waiting on" icon="Hourglass" color="text-amber-700 dark:text-amber-300"
+          count={waiting.length} hint="Keep track of replies and handoffs.">
+          {loading ? <Loading /> : lane(waiting, true)}
+        </Panel>
+      </div>
+      <Panel title="Quick reference" icon="FolderOpen" color="text-cyan-700 dark:text-cyan-300"
+        count={references.length} hint="Open the links and notes you use most.">
+        {loading ? <Loading /> : references.length ? (
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {references.slice(0, 9).map(item => {
+              const href = item.type === "bookmark" ? adminLink(item.metadata?.url) : null;
+              const title = <><Icon name={href ? "Link2" : "FileText"} className="shrink-0 text-cyan-700 dark:text-cyan-300" />
+                <span className="min-w-0 flex-1 break-words text-sm font-medium">{item.title}</span>
+                <Icon name={href ? "ArrowUpRight" : "ChevronRight"} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></>;
+              const styles = "flex min-w-0 items-center gap-2 rounded-xl border border-border/60 bg-background/55 p-3 text-left hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary";
+              return href ? <a key={item.id} href={href} target="_blank" rel="noopener noreferrer" className={styles}>{title}</a>
+                : <button key={item.id} type="button" onClick={() => openItemDetail(item.id)} className={styles}>{title}</button>;
+            })}
           </div>
-        </div>
-      )}
-    </motion.div>
+        ) : <p className="p-3 text-sm text-muted-foreground">Save references as bookmarks, notes or documents.</p>}
+      </Panel>
+    </section>
   );
+}
+
+function Stat({ label, value, warn = false }: { label: string; value: number | null; warn?: boolean }) {
+  return <div className="min-w-0 rounded-xl border border-border/65 bg-background/55 px-3 py-2.5">
+    <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+    <dd className={cn("mt-1 text-xl font-semibold tabular-nums", warn && "text-rose-700 dark:text-rose-300")}>{value ?? "…"}</dd>
+  </div>;
+}
+
+function Panel({ title, icon, color, count, hint, children }: {
+  title: string; icon: string; color: string; count: number; hint: string; children: ReactNode;
+}) {
+  return <section className="min-w-0 rounded-2xl border border-border/65 bg-card/75 p-3 sm:p-4">
+    <div className="mb-3 flex items-start gap-3 px-1">
+      <span className={cn("rounded-lg bg-muted p-2", color)}><Icon name={icon} /></span>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      </div>
+      <a className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
+        href="#admin-records" aria-label={`Browse all records, ${count} in ${title}`}>{count}</a>
+    </div>
+    <div className="space-y-2">{children}</div>
+  </section>;
+}
+
+function Loading() {
+  return <div className="skeleton h-12 rounded-xl" aria-label="Loading records" />;
 }
