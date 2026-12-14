@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 
+import { StudyGlossary } from "./study-glossary";
+
 export function StudyCoursePages({id}:{id:string}) {
   const [index,setIndex]=useState(0);
   const q=useQuery({
@@ -23,6 +25,6 @@ export function StudyCoursePages({id}:{id:string}) {
       <span className="text-sm text-muted-foreground">Page {page.page} · {index+1}/{q.data.pages.length}</span>
       <Button size="sm" variant="outline" disabled={index+1>=q.data.pages.length} onClick={()=>setIndex(i=>i+1)}>Suivante</Button>
     </div>
-    <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{page.text.trim()||"Pas de texte extrait sur cette page."}</div>
+    <StudyGlossary key={index}><div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{page.text.trim()||"Pas de texte extrait sur cette page."}</div></StudyGlossary>
   </section>;
 }
