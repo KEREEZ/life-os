@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getUserFromRequest, ok, bad } from "@/lib/auth-utils";
 import { getAIPrefs, aiChatCompletion } from "@/lib/ai-provider";
 import { normalizeSource } from "@/lib/study/engine.mjs";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const digest = (s:string) => createHash("sha256").update(s).digest("hex");
@@ -27,18 +27,34 @@ export async function GET(req:Request) {
  const sources=records.filter(r=>r.kind==="source");
  const materials=records.filter(r=>r.kind==="material" && sources.some(src=>src.id===r.sourceId && src.hash===r.hash));
  const progress=records.filter(r=>r.kind==="progress");
- return ok({sources:sources.map(({pages,...r})=>({...r,pageCount:pages.length})),materials,progress});
+ return ok({sources:sources.map(({pages,...r})=>({...r,pageCount:pages.length})),materials,progress,syncConnected:!!await db.setting.findUnique({where:{id:"study-sync-owner-"+s.userId}})});
 }
 export async function POST(req:Request) {
- const s=await getUserFromRequest(req); if(!s)return bad("Unauthorized",401);
- const prefix="study-"+s.userId+"-";
+ const s=await getUserFromRequest(req);
+ const bearer=req.headers.get("authorization")?.match(/^Bearer (study_[a-f0-9]{64})$/)?.[1];
+ const tokenRow=!s&&bearer?await db.setting.findUnique({where:{id:"study-sync-token-"+digest(bearer)}}):null;
+ const owner=s?.userId||tokenRow?.value;
+ if(!owner)return bad("Unauthorized",401);
+ const prefix="study-"+owner+"-";
  const save=async(id:string,data:unknown)=>db.setting.upsert({where:{id:prefix+id},create:{id:prefix+id,value:JSON.stringify(data)},update:{value:JSON.stringify(data)}});
  try {
  const body=await req.json();
+ if(!s&&body.action!=="import")return bad("Import-only token",403);
+ if(body.action==="rotateSync" || body.action==="revokeSync"){
+   const ownerKey="study-sync-owner-"+owner;
+   const old=await db.setting.findUnique({where:{id:ownerKey}});
+   if(old){await db.setting.deleteMany({where:{id:{in:[ownerKey,"study-sync-token-"+old.value]}}});}
+   if(body.action==="revokeSync")return ok({revoked:true});
+   const token="study_"+randomBytes(32).toString("hex"),hash=digest(token);
+   await db.$transaction([db.setting.create({data:{id:ownerKey,value:hash}}),db.setting.create({data:{id:"study-sync-token-"+hash,value:owner}})]);
+   return ok({token});
+ }
  if(body.action==="import"){
    const src=normalizeSource(body.source);
    const id="source-"+digest(src.path);
    const hash=digest(JSON.stringify(src.pages));
+   const prior=await db.setting.findUnique({where:{id:prefix+id}});
+   if(prior&&JSON.parse(prior.value).hash===hash)return ok({id,hash,unchanged:true});
    await save(id,{...src,kind:"source",hash,updatedAt:new Date().toISOString()});
    return ok({id,hash});
  }
