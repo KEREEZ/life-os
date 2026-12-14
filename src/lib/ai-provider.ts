@@ -25,9 +25,9 @@ export async function getAIPrefs(req: NextRequest): Promise<AIPrefs> {
   if (!session) return DEFAULT_PREFS;
 
   const setting = await db.setting.findUnique({ where: { id: `prefs-${session.userId}` } });
-  if (!setting) return DEFAULT_PREFS;
-
-  return { ...DEFAULT_PREFS, ...JSON.parse(setting.value) };
+  const prefs = setting ? { ...DEFAULT_PREFS, ...JSON.parse(setting.value) } : DEFAULT_PREFS;
+  if (process.env.OPENAI_API_KEY) return { ...prefs, aiProvider: "openai-compatible", aiApiKey: process.env.OPENAI_API_KEY, aiBaseUrl: "https://api.openai.com/v1", aiModel: process.env.OPENAI_MODEL || "gpt-4o-mini" };
+  return prefs;
 }
 
 export async function aiChatCompletion(

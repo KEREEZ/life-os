@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {retrieve,pastStats,readiness,planTasks} from './engine.mjs';
+test('retrieval accent insensitive and ranked',()=>{assert.equal(retrieve('sémiologie cardiaque',[{title:'Cardiaque',text:'Sémiologie'},{title:'Autre',text:'Cardiaque'}])[0].title,'Cardiaque');assert.equal(retrieve('missing',[{title:'a',text:'b'}]).length,0)});
+test('annales recurring across distinct years',()=>{const q={question:'Quelles sont les causes?',topic:'Cardio'};const r=pastStats([{...q,year:2023},{...q,year:2024}]);assert.equal(r.repeated[0].years.length,2)});
+test('readiness no invented grades',()=>{const s=[{id:'a',module:'Cardio',path:'a'},{id:'b',module:'Cardio',path:'b'}];assert.equal(readiness(s,[],[])[0].readiness,null);assert.equal(readiness(s,[{id:'m',sourceId:'a',mode:'quiz'}],[{materialId:'m',data:{score:80}}])[0].readiness,68)});
+test('planner protects existing appointments',()=>{const r=planTasks([{id:'1',title:'Revision',minutes:60}], [{start:'2026-12-14T08:00:00Z',end:'2026-12-14T10:00:00Z'}],'2026-12-14',4,0);assert.equal(r[0].at,'2026-12-14T10:00:00.000Z')});

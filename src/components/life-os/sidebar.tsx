@@ -18,6 +18,7 @@ import { useState } from "react";
 
 const NAV = [
   { key: "dashboard", name: "Dashboard", icon: "LayoutDashboard" },
+  { key: "intelligence", name: "AI Intelligence", icon: "Brain" },
   { key: "inbox", name: "Inbox", icon: "Inbox" },
   { key: "calendar", name: "Calendar", icon: "CalendarDays" },
   { key: "agenda", name: "Agenda", icon: "CalendarRange" },
@@ -83,6 +84,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         <div className="mt-4 mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">Life Domains</div>
         <div className="space-y-0.5">
+          <button onClick={() => nav("study")} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold", view === "study" ? "bg-indigo-500/15 text-indigo-500" : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground")}><span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-500"><Icon name="BookOpen" className="h-3 w-3" /></span>Study</button>
           {DOMAINS.map((d) => {
             const active = view === d.key;
             const count = stats?.byDomain?.find((b: any) => b.domain === d.key)?.count;
