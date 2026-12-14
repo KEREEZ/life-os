@@ -16,6 +16,7 @@ export type ViewKey =
   | "sanctuary"
   | "journal"
   | "settings"
+  | "study"
   | "mind_soul"
   | "time_action"
   | "health"
