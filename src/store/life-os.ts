@@ -17,6 +17,7 @@ export type ViewKey =
   | "journal"
   | "settings"
   | "study"
+  | "intelligence"
   | "mind_soul"
   | "time_action"
   | "health"
