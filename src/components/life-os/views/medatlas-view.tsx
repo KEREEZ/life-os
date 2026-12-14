@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {Activity,Heart,Brain,BookOpen,Play,Pause,RotateCcw,ChevronLeft,ChevronRight,Search,ZoomIn,ZoomOut} from "lucide-react";
+import {Activity,Heart,Brain,BookOpen,Play,Pause,RotateCcw,ChevronLeft,ChevronRight,Search,ZoomIn,ZoomOut,Layers,FlaskConical,MessageCircle} from "lucide-react";
+import {atlasGroups,atlasPoints,atlasSearch} from "@/lib/study/medatlas-layout.mjs";
 import {StudyCoursePages} from "../study-course-pages";
 type Source={id:string;path:string;module:string;pageCount:number};
 type Scene={title:string;caption:string;page:number;evidence:string;visual:"flow"|"block"|"pulse"|"person"};
@@ -8,10 +9,33 @@ type Material={id:string;sourceId:string;mode:string;content:Scene[]};
 const colors=["#67d9ca","#a8a0f6","#f4bc81","#f28da9","#92c1f5","#aed78e","#e0c78e"];
 const demo:Source[]=["ECG normal","Bradycardies","Tachycardies","Troubles de conduction","ECG pathologique","Rhumatisme articulaire aigu"].map((name,i)=>({id:"demo-"+i,path:"Cardiologie/"+name,module:"Cardiologie",pageCount:0}));
 const title=(s:Source)=>s.path.split(/[\\/]/).pop()!.replace(/\.(pdf|docx|pptx|txt|md)$/i,"");
-const family=(s:Source)=>{const parts=s.path.split(/[\\/]/);if(parts.length>2)return parts[parts.length-2];const t=title(s).toLowerCase();if(/ecg|rythm|conduction|brady|tachy/.test(t))return "Électrophysiologie";if(/valv|rhumat/.test(t))return "Valves et inflammation";if(/coron|ischém|infarct/.test(t))return "Circulation coronaire";return "Autres chapitres"};
-const point=(r:number,a:number)=>[450+r*Math.cos(a),450+r*Math.sin(a)];
 const short=(s:string,n:number)=>s.length>n?s.slice(0,n-1)+"…":s;
-function Organ({module}:{module:string}){const m=module.toLowerCase();if(/card|coeur|cœur/.test(m))return <Heart size={44} strokeWidth={1.2}/>;if(/pneum|respir/.test(m))return <Activity size={44} strokeWidth={1.2}/>;if(/neuro|psy/.test(m))return <Brain size={44} strokeWidth={1.2}/>;return <BookOpen size={44} strokeWidth={1.2}/>;}
+function labelLines(s:string){
+ const words=s.split(/\s+/),lines=[""];
+ for(const word of words){
+   if(lines[0]&&lines.length===1&&lines[0].length+word.length>=19)lines.push("");
+   const at=lines.length-1;
+   lines[at]+=(lines[at]?" ":"")+word;
+ }
+ return lines.map(x=>short(x,21));
+}
+function Organ({module}:{module:string}){
+ const m=atlasSearch(module);
+ const props={size:44,strokeWidth:1.2};
+ if(/card|coeur/.test(m))return <Heart {...props}/>;
+ if(/pneum|respir/.test(m))return <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+   <path d="M22 6v14m0-4-8 8m8-8 8 8M17 15c-2-5-6-1-8 3-3 5-5 12-5 16 0 3 3 4 7 3 4-1 7-3 7-7V17m9-2c2-5 6-1 8 3 3 5 5 12 5 16 0 3-3 4-7 3-4-1-7-3-7-7V17"/>
+ </svg>;
+ if(/digesti|gastro/.test(m))return <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+   <path d="M19 5v9c0 7 5 10 10 8 4-2 6-7 4-11 5 1 8 6 7 12-1 7-7 11-14 11h-9c-4 0-6 2-6 5H6c0-6 4-10 10-10h4c3 0 4-2 3-4-6-3-9-7-9-13V5"/>
+ </svg>;
+ if(/derm/.test(m))return <Layers {...props}/>;
+ if(/endo/.test(m))return <FlaskConical {...props}/>;
+ if(/com[m]?unica/.test(m))return <MessageCircle {...props}/>;
+ if(/neuro|psy/.test(m))return <Brain {...props}/>;
+ if(/intern|urgenc/.test(m))return <Activity {...props}/>;
+ return <BookOpen {...props}/>;
+}
 function Motion({scenes}:{scenes:Scene[]}){
  const [step,setStep]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1);
  useEffect(()=>{if(!playing)return;const t=setTimeout(()=>{if(step===scenes.length-1)setPlaying(false);else setStep(step+1)},5000/speed);return()=>clearTimeout(t)},[playing,step,speed,scenes.length]);
@@ -24,23 +48,121 @@ function Motion({scenes}:{scenes:Scene[]}){
 export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources:Source[];materials:Material[];onOpenCourse:(id:string)=>void;onRefresh:()=>Promise<void>}){
  const data=sources.length?sources:demo;
  const modules=Array.from(new Set(data.map(s=>s.module))).sort();
- const [module,setModule]=useState(""),[selected,setSelected]=useState(""),[search,setSearch]=useState(""),[angle,setAngle]=useState(0),[zoom,setZoom]=useState(1),[showSource,setShowSource]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [module,setModule]=useState(""),[group,setGroup]=useState(""),[selected,setSelected]=useState(""),[search,setSearch]=useState(""),[angle,setAngle]=useState(0),[zoom,setZoom]=useState(1);
+ const [showSource,setShowSource]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const active=modules.includes(module)?module:modules.find(m=>/card/i.test(m))||modules[0]||"";
- const courses=data.filter(s=>s.module===active);
- const groups=useMemo(()=>Array.from(new Set(courses.map(family))).map(name=>({name,items:courses.filter(s=>family(s)===name)})),[active,sources]);
- const chosen=courses.find(s=>s.id===selected);const material=materials.find(m=>m.sourceId===selected&&m.mode==="medatlas");
- const total=courses.length;
- const visible=groups.flatMap((g,gi)=>g.items.map((s,i)=>({s,gi,i})));
- const gap=Math.min(.11,1.4/Math.max(1,groups.length));const unit=(Math.PI*2-gap*groups.length)/Math.max(1,total);
- let cursor=-Math.PI/2+angle*Math.PI/180;
- const geometry=groups.map((g,gi)=>{const start=cursor;const end=start+g.items.length*unit;cursor=end+gap;return {g,gi,mid:(start+end)/2,start,end}});
- const pill="rounded-lg border border-white/10 bg-white/[.04] px-3 py-2 text-xs hover:bg-white/10";
- async function generate(){if(!chosen||chosen.id.startsWith("demo-"))return;setBusy(true);setError("");try{const r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",sourceId:chosen.id,mode:"medatlas"})});const j=await r.json();if(!r.ok)throw Error(j.error||"Génération indisponible");await onRefresh()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- return <section className="overflow-hidden rounded-3xl border border-[#263642] bg-[#101820] text-[#e7f0f4]"><header className="border-b border-white/10 px-5 py-6 sm:p-8"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold tracking-[.23em] text-[#67d9ca]">FMPT / MEDATLAS</span><span className="rounded-full border border-[#67d9ca]/30 px-3 py-1 text-xs text-[#67d9ca]">Aperçu</span></div><h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Explorer le corps, comprendre le cours.</h2><p className="mt-2 text-sm text-[#9aacb9]">Une carte de tes supports FMPT. Choisis un module puis un chapitre.</p>{!sources.length&&<p className="mt-3 text-xs text-[#f4bc81]">Démonstration de design uniquement : aucun support importé disponible.</p>}<div className="mt-5 flex flex-wrap gap-2">{modules.map(m=><button key={m} onClick={()=>{setModule(m);setSelected("");setSearch("");setAngle(0);setShowSource(false);setError("")}} className={pill+(m===active?" border-[#67d9ca] text-[#67d9ca]":"")}>{m}</button>)}</div></header>
- <div className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3"><div className="flex flex-1 items-center gap-2 rounded-lg bg-white/[.05] px-3"><Search size={16}/><input className="w-full bg-transparent py-2 text-sm outline-none" placeholder="Rechercher un cours…" value={search} onChange={e=>setSearch(e.target.value)}/></div><button className={pill} aria-label="Tourner à gauche" onClick={()=>setAngle(a=>a-15)}>↺</button><button className={pill} aria-label="Tourner à droite" onClick={()=>setAngle(a=>a+15)}>↻</button><button className={pill} aria-label="Zoom arrière" onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={16}/></button><button className={pill} aria-label="Zoom avant" onClick={()=>setZoom(z=>Math.min(2.5,z+.25))}><ZoomIn size={16}/></button><button className={pill} onClick={()=>{setAngle(0);setZoom(1)}}>Réinitialiser</button></div>
- <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]"><div className="min-w-0"><div className="relative overflow-auto"><svg viewBox="0 0 900 900" style={{width:100*zoom+"%",maxWidth:"none"}} className="block" aria-label={"Carte des cours de "+active}>
- <circle cx="450" cy="450" r="380" fill="none" stroke="#31434e" strokeDasharray="2 7"/><circle cx="450" cy="450" r="249" fill="none" stroke="#25343e"/>
- {geometry.map(({g,gi,mid,start})=>{const c=colors[gi%colors.length],p=point(118,mid),q=point(180,mid),outer=point(370,mid);return <g key={g.name}><path d={`M ${point(75,mid)} L ${p} Q ${q} ${q}`} fill="none" stroke={c} strokeWidth="2" opacity=".65"/><path d={`M ${point(378,start)} A 378 378 0 ${g.items.length*unit>Math.PI?1:0} 1 ${point(378,start+g.items.length*unit)}`} stroke={c} strokeWidth="3" opacity=".65" fill="none"/><circle cx={outer[0]} cy={outer[1]} r="5" fill={c}/>{g.items.map((s,i)=>{const a=start+(i+.5)*unit;const end=point(245,a),bend=point(205,a),flip=Math.cos(a)<0,deg=a*180/Math.PI+(flip?180:0),match=!search||title(s).toLowerCase().includes(search.toLowerCase()),isSelected=s.id===selected;return <g key={s.id} role="button" tabIndex={0} aria-label={title(s)} onClick={()=>{setSelected(s.id);setShowSource(false);setError("")}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(s.id);setShowSource(false);setError("")}}} className="cursor-pointer outline-none" opacity={match?1:.12}><path d={`M ${q} Q ${bend} ${end}`} stroke={c} opacity={isSelected?1:.45} strokeWidth={isSelected?3:1.15} fill="none"/><circle cx={end[0]} cy={end[1]} r={isSelected?6:3.5} fill={c}/><g transform={`translate(${end}) rotate(${deg})`}><text x={flip?-9:9} y="4" textAnchor={flip?"end":"start"} fontSize={total>40?9:total>20?11:14} fill={c} fontWeight={isSelected?700:500}>{short(title(s),28)}</text></g></g>})}<text x={outer[0]} y={outer[1]+(Math.sin(mid)>0?19:-13)} textAnchor="middle" fill={c} fontSize="12" fontWeight="600">{short(g.name,26)}</text></g>})}
- <circle cx="450" cy="450" r="74" stroke="#4b656c" fill="#17272e"/><foreignObject x="422" y="397" width="56" height="55"><div className="flex justify-center text-[#67d9ca]"><Organ module={active}/></div></foreignObject><text x="450" y="465" textAnchor="middle" fill="#e7f0f4" fontSize="15" fontWeight="700">{short(active,17)}</text><text x="450" y="486" textAnchor="middle" fill="#9aacb9" fontSize="12">{total} cours</text></svg></div><div className="flex flex-wrap gap-3 px-4 pb-4 text-xs">{groups.map((g,i)=><span key={g.name} style={{color:colors[i%colors.length]}}>● {g.name} · {g.items.length}</span>)}</div></div>
- <aside className="min-w-0 border-t border-white/10 p-4 lg:border-l lg:border-t-0"><p className="text-xs tracking-widest text-[#67d9ca]">CHAPITRE</p>{chosen?<><h3 className="mt-3 text-lg font-semibold">{title(chosen)}</h3><p className="mt-2 text-xs text-[#9aacb9]">{chosen.pageCount?chosen.pageCount+" pages importées":"Exemple de navigation"}</p>{!chosen.id.startsWith("demo-")&&<><div className="mt-4 flex flex-wrap gap-2"><button className={pill} onClick={()=>onOpenCourse(chosen.id)}>Ouvrir le cours</button><button className={pill} onClick={()=>setShowSource(v=>!v)}>Source</button></div>{showSource&&<StudyCoursePages id={chosen.id} key={chosen.id}/>}<button className="mt-4 w-full rounded-xl bg-[#67d9ca] p-3 text-sm font-semibold text-[#10201f] disabled:opacity-50" disabled={busy||!!material} onClick={generate}>{busy?"Génération…":material?"Animation enregistrée":"Générer une animation IA"}</button><p className="mt-2 text-xs text-[#9aacb9]">Utilise le fournisseur IA configuré (facturation API éventuelle). Chaque étape cite une page du cours. À vérifier avant révision.</p>{error&&<p role="alert" className="mt-2 text-sm text-[#f28da9]">{error}</p>}{material&&Array.isArray(material.content)&&<Motion key={material.id} scenes={material.content}/>}</>}</>:<p className="mt-3 text-sm text-[#9aacb9]">Sélectionne une branche pour explorer le support et son explication.</p>}<div className="mt-6 max-h-64 space-y-1 overflow-y-auto"><p className="mb-2 text-xs text-[#9aacb9]">TOUS LES COURS</p>{visible.filter(({s})=>!search||title(s).toLowerCase().includes(search.toLowerCase())).map(({s,gi})=><button key={s.id} onClick={()=>{setSelected(s.id);setShowSource(false);setError("")}} className={"block w-full rounded-lg p-2 text-left text-xs hover:bg-white/10 "+(selected===s.id?"bg-white/10":"")} style={{color:colors[gi%colors.length]}}>{title(s)}</button>)}</div></aside></div></section>
+ const courses=useMemo(()=>data.filter(s=>s.module===active),[data,active]);
+ const groups=useMemo(()=>atlasGroups(courses) as {name:string;items:Source[]}[],[courses]);
+ const points=atlasPoints(groups.length,angle);
+ const chosen=courses.find(s=>s.id===selected);
+ const material=materials.find(m=>m.sourceId===selected&&m.mode==="medatlas");
+ const query=atlasSearch(search.trim());
+ const matches=(s:Source)=>atlasSearch(title(s)).includes(query);
+ const focused=groups.find(g=>g.name===group);
+ const shown=(query||!focused?groups:[focused]).flatMap((g)=>g.items.filter(matches).map(s=>({course:s,name:g.name})));
+ const control="rounded-lg border border-white/10 bg-white/[.04] px-3 py-2 text-xs hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-teal-300";
+ const chosenLabel=chosen?title(chosen):"Choisis une famille";
+ function openGroup(name:string){
+   setGroup(group===name?"":name);
+   setSelected("");setShowSource(false);setError("");setSearch("");
+ }
+ async function generate(){
+   if(!chosen||chosen.id.startsWith("demo-"))return;
+   setBusy(true);setError("");
+   try{
+     const r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",sourceId:chosen.id,mode:"medatlas"})});
+     const j=await r.json();
+     if(!r.ok)throw Error(j.error||"Génération indisponible");
+     await onRefresh();
+   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
+ return <section aria-label="Atlas visuel MedAtlas" className="overflow-hidden rounded-3xl border border-[#29354a] bg-[#0b111d] text-[#e7f0f4]">
+   <header className="border-b border-white/10 px-4 py-4 sm:px-6">
+     <div className="flex flex-wrap items-center justify-between gap-2">
+       <div><p className="text-[10px] font-semibold uppercase tracking-[.25em] text-teal-300">FMPT · Atlas visuel</p><h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">MedAtlas</h2></div>
+       <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-slate-300">{sources.length?"Préversion":"Démonstration · 6 exemples"}</span>
+     </div>
+     <div className="mt-3 flex flex-wrap gap-2" aria-label="Modules">
+       {modules.map(m=><button key={m} type="button" aria-pressed={m===active} onClick={()=>{setModule(m);setGroup("");setSelected("");setSearch("");setAngle(0);setZoom(1);setShowSource(false);setError("")}} className={control+(m===active?" border-teal-300/60 bg-teal-300/10 text-teal-200":"")}>{m}</button>)}
+     </div>
+     {!sources.length&&<p className="mt-2 text-xs text-slate-400">Cette préversion n’affiche pas de supports importés pour cette session.</p>}
+   </header>
+   <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2 sm:px-5">
+     <label className="flex min-w-44 flex-1 items-center gap-2 rounded-lg bg-white/5 px-3 text-slate-300">
+       <Search size={15}/><input className="w-full bg-transparent py-2 text-sm outline-none" aria-label="Rechercher un cours" placeholder="Rechercher un cours…" value={search} onChange={e=>setSearch(e.target.value)}/>
+     </label>
+     <div className="flex flex-wrap items-center gap-1.5" aria-label="Commandes de la carte">
+       <button type="button" className={control} aria-label="Tourner à gauche" onClick={()=>setAngle(a=>a-15)}>↺</button><button type="button" className={control} aria-label="Tourner à droite" onClick={()=>setAngle(a=>a+15)}>↻</button>
+       <button type="button" className={control} aria-label="Zoom arrière" disabled={zoom===1} onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={15}/></button>
+       <button type="button" className={control} aria-label="Zoom avant" disabled={zoom===2} onClick={()=>setZoom(z=>Math.min(2,z+.25))}><ZoomIn size={15}/></button>
+       <button type="button" className={control} onClick={()=>{setAngle(0);setZoom(1);setGroup("");setSelected("");setSearch("");setShowSource(false);setError("")}}>Réinitialiser</button>
+     </div>
+   </div>
+   <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,28%)]">
+     <div className="min-w-0">
+       <div className="max-h-[63svh] min-w-0 overflow-auto sm:max-h-[65svh]" style={{background:"radial-gradient(ellipse at center, #172941 0%, #0b111d 69%)"}}>
+         <div className="mx-auto" style={{width:100*zoom+"%",maxWidth:"min("+660*zoom+"px, "+74*zoom+"svh)"}}>
+           <svg viewBox="0 0 600 520" className="block w-full" aria-label={"Carte des cours de "+active}>
+             <circle cx="300" cy="260" r="145" fill="none" stroke="#90a4d8" strokeOpacity=".13" strokeDasharray="1 6"/>
+             <circle cx="300" cy="260" r="108" fill="none" stroke="#90a4d8" strokeOpacity=".10"/>
+             {groups.map((g,i)=>{
+               const {x,y}=points[i],c=colors[i%colors.length],selectedGroup=g.name===group;
+               const n=query?g.items.filter(matches).length:g.items.length;
+               const dimmed=(query&&!n)||(group&&!selectedGroup&&!query);
+               const lines=labelLines(g.name);
+               const dotX=300+(x-300)*.55,dotY=260+(y-260)*.55;
+               return <g key={g.name} opacity={dimmed?.32:1} className="transition-opacity motion-reduce:transition-none">
+                 <path d={`M300 260 Q ${300+(x-300)*.42} ${260+(y-260)*.15} ${x} ${y}`} stroke={c} strokeWidth={selectedGroup?2.5:1.35} strokeOpacity={selectedGroup?.87:.55} fill="none"/>
+                 <circle cx={dotX} cy={dotY} r={selectedGroup?4:2.6} fill={c}/>
+                 <g transform={`translate(${x} ${y})`} role="button" tabIndex={0} aria-pressed={selectedGroup} aria-label={g.name+", "+n+" cours"} onClick={()=>openGroup(g.name)}
+                   onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openGroup(g.name)}}} className="group cursor-pointer outline-none">
+                   <rect x="-68" y="-25" width="136" height="50" rx="13" fill={selectedGroup?c:"#101c2d"} fillOpacity={selectedGroup?.22:1} stroke={c} strokeOpacity={selectedGroup?.95:.48} strokeWidth={selectedGroup?1.7:1} className="group-hover:stroke-[2.5] group-focus-visible:stroke-[3]"/>
+                   <text textAnchor="middle" fill={selectedGroup?"#fff":c} fontSize="13" fontWeight="650" pointerEvents="none">
+                    {lines.map((l,j)=><tspan key={j} x="0" y={lines.length===1?-1:-7+j*13}>{l}</tspan>)}
+                   </text>
+                   <text x="0" y={lines.length===1?14:19} textAnchor="middle" fill="#c3cde2" fontSize="9" pointerEvents="none">{n} cours</text>
+                 </g>
+               </g>;
+             })}
+             <circle cx="300" cy="260" r="70" fill="#102031" stroke="#384f68" strokeWidth="1.25"/>
+             <circle cx="300" cy="260" r="62" fill="none" stroke="#71d3cc" strokeOpacity=".18"/>
+             <foreignObject x="273" y="214" width="54" height="52" pointerEvents="none"><div className="flex justify-center text-teal-200"><Organ module={active}/></div></foreignObject>
+             <text x="300" y="274" textAnchor="middle" fill="#f1f5ff" fontSize="14" fontWeight="700">{short(active,17)}</text>
+             <text x="300" y="292" textAnchor="middle" fill="#aab8d0" fontSize="10.5">{courses.length} cours</text>
+           </svg>
+         </div>
+       </div>
+       <div className="flex flex-wrap justify-center gap-1.5 px-3 pb-2 lg:hidden" aria-label="Familles de cours">
+         {groups.map(g=><button key={g.name} type="button" aria-pressed={g.name===group} className={control+(g.name===group?" border-teal-300/60 bg-teal-300/10":"")} onClick={()=>openGroup(g.name)}>{g.name}</button>)}
+       </div>
+       <p className="px-4 pb-3 text-center text-xs text-slate-400">Choisis une famille dans la carte pour voir ses chapitres.</p>
+     </div>
+     <aside aria-label="Chapitres du module" className="min-w-0 border-t border-white/10 bg-[#101827] p-3 sm:p-4 lg:border-l lg:border-t-0">
+       <div className="flex flex-wrap items-center justify-between gap-1">
+         <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-teal-300">{query?"Résultats":focused?.name??"Vue d’ensemble"}</p>
+         {(focused||query)&&<button type="button" className="text-xs text-slate-300 underline underline-offset-2" onClick={()=>{setGroup("");setSearch("");setSelected("");setShowSource(false);setError("")}}>Tout afficher</button>}
+       </div>
+       <h3 className="mt-2 break-words text-lg font-semibold">{chosenLabel}</h3>
+       {chosen?<div className="mt-2 space-y-2">
+         <p className="text-xs text-slate-400">{chosen.pageCount?chosen.pageCount+" pages importées":"Exemple de navigation"}</p>
+         {!chosen.id.startsWith("demo-")&&<>
+           <div className="flex flex-wrap gap-2"><button className={control} onClick={()=>onOpenCourse(chosen.id)}>Ouvrir le cours</button><button className={control} onClick={()=>setShowSource(v=>!v)}>Source</button></div>
+           {showSource&&<StudyCoursePages id={chosen.id} key={chosen.id}/>}
+           {!material&&<><button className="w-full rounded-xl border border-teal-200/30 bg-teal-200/10 p-2.5 text-sm font-semibold text-teal-100 disabled:opacity-50" disabled={busy} onClick={generate}>{busy?"Génération…":"Générer une animation IA"}</button><p className="text-xs text-slate-400">Fournisseur IA configuré : des frais API peuvent s’appliquer.</p></>}
+           {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}
+           {material&&Array.isArray(material.content)&&<Motion key={material.id} scenes={material.content}/>}
+         </>}
+       </div>:<p className="mt-1 text-sm text-slate-400">Sélectionne une famille ou cherche un titre pour ouvrir un cours.</p>}
+       <div className="mt-4 border-t border-white/10 pt-3">
+         <p className="text-xs text-slate-400">{shown.length} {shown.length===1?"chapitre":"chapitres"}</p>
+         <div className="mt-2 max-h-64 space-y-1 overflow-y-auto lg:max-h-[35svh]">
+           {shown.map(({course,name})=><button type="button" key={course.id} aria-current={selected===course.id?"true":undefined}
+             onClick={()=>{setSelected(course.id);setGroup(name);setShowSource(false);setError("")}}
+             className={"flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-white/10 "+(selected===course.id?"bg-white/10 text-teal-100":"text-slate-200")}>
+             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{background:colors[groups.findIndex(g=>g.name===name)%colors.length]}}/><span className="break-words">{title(course)}</span></button>)}
+         </div>
+       </div>
+     </aside>
+   </div>
+ </section>
 }
