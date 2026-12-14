@@ -2,6 +2,7 @@ const {test}=require('node:test'), assert=require('node:assert/strict'), fs=requ
 const ts=require('typescript');
 test('study API authorization, source isolation, import dedupe, AI caching, token scope and revocation',async()=>{
  const {normalizeSource}=await import('./engine.mjs');
+ const plus=await import('./plus-transfer.mjs');
  const map=new Map();let calls=0;
  const setting={
  findUnique:async({where})=>map.has(where.id)?{id:where.id,value:map.get(where.id)}:null,
@@ -14,11 +15,11 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  const auth={getUserFromRequest:async req=>{let id=req.headers.get('x-test-user');return id?{userId:id}:null},ok:data=>Response.json(data),bad:(error,status=400)=>Response.json({error},{status})};
  const ai={getAIPrefs:async()=>({aiEnabled:true}),aiChatCompletion:async()=>{calls++;return 'A summary [p. 1]'}};
  const code=ts.transpileModule(fs.readFileSync(__dirname+'/../../app/api/study/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const context={exports:{},require:n=>n==='@/lib/db'?{db}:n==='@/lib/auth-utils'?auth:n==='@/lib/ai-provider'?ai:n==='@/lib/study/engine.mjs'?{normalizeSource}:require(n),URL,Request,Response};
+ const context={exports:{},require:n=>n==='@/lib/db'?{db}:n==='@/lib/auth-utils'?auth:n==='@/lib/ai-provider'?ai:n==='@/lib/study/engine.mjs'?{normalizeSource}:n==='@/lib/study/plus-transfer.mjs'?plus:require(n),URL,Request,Response};
  vm.runInNewContext(code,context);
  const {GET,POST}=context.exports;
  function req(body,user,token){return new Request('https://example.test/api/study',{method:body?'POST':'GET',headers:{...(user?{'x-test-user':user}:{}),...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})})}
- const imp={action:'import',source:{path:'Cardio/ECG.pdf',pages:[{page:1,text:'cours'}]}};
+ const imp={action:'import',source:{path:'Cardio/ECG.pdf',pages:[{page:1,text:'Note fictive de test. Le catalogue contient trois fiches.'}]}};
  assert.equal((await GET(req())).status,401);
  assert.equal((await POST(req(imp))).status,401);
  const {token}=await (await POST(req({action:'rotateSync'},'a'))).json();
@@ -33,6 +34,34 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  assert.equal((await POST(req(gen,null,token))).status,403);
  assert.equal((await POST(req(gen,'b'))).status,404);
  assert.equal((await POST(req(gen,'a'))).status,200);assert.equal((await POST(req(gen,'a'))).status,200);assert.equal(calls,1);
+ const exportJob={action:'exportPlusStudy',sourceId:imported.id,mode:'summary'};
+ assert.equal((await POST(req(exportJob,null,token))).status,403);
+ assert.equal((await POST(req(exportJob,'b'))).status,404);
+ const jobRes=await POST(req(exportJob,'a'));assert.equal(jobRes.status,200);
+ const job=await jobRes.json();
+ assert.equal(job.format,'lifeos-study-plus-job-v1');assert.deepEqual(job.pages,imp.source.pages);
+ if(process.env.PLUS_FIXTURE_JOB)fs.writeFileSync(process.env.PLUS_FIXTURE_JOB,JSON.stringify(job));
+ assert.match(job.sourceHash,/^[a-f0-9]{64}$/);assert.equal('token' in job,false);
+ const result={format:'lifeos-study-plus-result-v1',sourceId:job.sourceId,sourceHash:job.sourceHash,mode:job.mode,content:'Résumé local [p. 1]'};
+ if(process.env.PLUS_FIXTURE_RESULT){
+   const real=JSON.parse(fs.readFileSync(process.env.PLUS_FIXTURE_RESULT,'utf8'));
+   assert.equal(real.sourceId,job.sourceId);assert.equal(real.sourceHash,job.sourceHash);
+   assert.match(real.content,/(trois|\b3\b)/i);
+   const realImport=await POST(req({action:'importPlusStudy',result:real},'a'));
+   assert.equal(realImport.status,200);assert.equal((await realImport.json()).content,real.content);
+ }
+ const localImport={action:'importPlusStudy',result};
+ assert.equal((await POST(req(localImport,null,token))).status,403);
+ assert.equal((await POST(req(localImport,'b'))).status,404);
+ assert.equal((await POST(req({...localImport,result:{...result,content:'aucune citation'}},'a'))).status,422);
+ assert.equal((await POST(req({...localImport,result:{...result,content:'fausse page [p. 9]'}},'a'))).status,422);
+ const localRes=await POST(req(localImport,'a'));assert.equal(localRes.status,200);
+ const local=await localRes.json();assert.equal(local.provider,'chatgpt-plus-local');assert.equal(local.content,result.content);
+ const duplicate=await (await POST(req(localImport,'a'))).json();assert.equal(duplicate.id,local.id);
+ const materials=(await (await GET(req(null,'a'))).json()).materials;
+ assert.equal(materials.length,2);assert.equal(calls,1);
+ await POST(req({...imp,source:{...imp.source,pages:[{page:1,text:'cours actualisé'}]}},'a'));
+ assert.equal((await POST(req(localImport,'a'))).status,409);
  await POST(req({action:'revokeSync'},'a'));
  assert.equal((await POST(req(imp,null,token))).status,401);
 });

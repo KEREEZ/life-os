@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getUserFromRequest, ok, bad } from "@/lib/auth-utils";
 import { getAIPrefs, aiChatCompletion } from "@/lib/ai-provider";
 import { normalizeSource } from "@/lib/study/engine.mjs";
+import { JOB_FORMAT, checkPlusCitations, parsePlusJob, parsePlusResult, validPlusSelection } from "@/lib/study/plus-transfer.mjs";
 import { createHash, randomBytes } from "node:crypto";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -58,6 +59,28 @@ export async function POST(req:Request) {
    if(prior&&JSON.parse(prior.value).hash===hash)return ok({id,hash,unchanged:true});
    await save(id,{...src,kind:"source",hash,updatedAt:new Date().toISOString()});
    return ok({id,hash});
+ }
+ if(body.action==="exportPlusStudy"){
+   if(!validPlusSelection(body.sourceId,body.mode))return bad("Sélection de cours invalide.");
+   const row=await db.setting.findUnique({where:{id:prefix+body.sourceId}});
+   if(!row)return bad("Cours introuvable.",404);
+   const src=JSON.parse(row.value);
+   try{return ok(parsePlusJob({format:JOB_FORMAT,sourceId:body.sourceId,sourceHash:src.hash,mode:body.mode,pages:src.pages}));}
+   catch(e){return bad(e instanceof Error?e.message:"Export Plus impossible.",422);}
+ }
+ if(body.action==="importPlusStudy"){
+   let result:ReturnType<typeof parsePlusResult>;
+   try{result=parsePlusResult(body.result);}catch(e){return bad(e instanceof Error?e.message:"Résultat Plus invalide.",422);}
+   const row=await db.setting.findUnique({where:{id:prefix+result.sourceId}});
+   if(!row)return bad("Cours introuvable.",404);
+   const src=JSON.parse(row.value);
+   if(src.hash!==result.sourceHash)return bad("Ce cours a changé. Exporte une nouvelle demande.",409);
+   try{checkPlusCitations(result.content,src.pages);}catch(e){return bad(e instanceof Error?e.message:"Citations invalides.",422);}
+   const provider="chatgpt-plus-local";
+   const id="material-"+digest(JSON.stringify([provider,result.sourceId,src.hash,result.mode]));
+   const data={kind:"material",sourceId:result.sourceId,hash:src.hash,mode:result.mode,provider,question:"",content:result.content,updatedAt:new Date().toISOString()};
+   await save(id,data);
+   return ok({id,...data});
  }
  if(body.action==="progress"){
    if(typeof body.materialId!=="string" || !/^material-[a-f0-9]{64}$/.test(body.materialId))return bad("Invalid material");
