@@ -140,9 +140,11 @@ export async function POST(req:Request) {
      if(body.mode==="flashcards"&&!content.every(c=>typeof c.front==="string"&&typeof c.back==="string"))throw Error("Cartes invalides");
    }
    if(body.mode==="medatlas"){
-     const m=raw.match(/\\[[\\s\\S]*\\]/); if(!m)throw Error("Animation non structurée"); content=JSON.parse(m[0]);
-     const normalize=(s:string)=>s.replace(/\\s+/g," ").trim().toLowerCase();
-     if(!Array.isArray(content)||content.length<3||content.length>6||!content.every((x:any)=>x&&typeof x.title==="string"&&x.title.length>0&&x.title.length<=100&&typeof x.caption==="string"&&x.caption.length>0&&x.caption.length<=600&&Number.isInteger(x.page)&&typeof x.evidence==="string"&&x.evidence.trim().length>=15&&["flow","block","pulse","person"].includes(x.visual)&&src.pages.some((p:any)=>p.page===x.page&&normalize(p.text).includes(normalize(x.evidence)))))return bad("Animation non validée : preuves exactes du cours requises.",422);
+     const fenced=raw.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+     try{content=JSON.parse(fenced?.[1]??raw);}catch{return bad("Animation non structurée.",422);}
+     if(Array.isArray(content)&&!content.length)return bad("Aucune séquence suffisamment documentée dans ce support.",422);
+     const normalize=(s:string)=>s.normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
+     if(!Array.isArray(content)||content.length<3||content.length>6||!content.every((x:any)=>x&&typeof x.title==="string"&&x.title.trim().length>0&&x.title.length<=100&&typeof x.caption==="string"&&x.caption.trim().length>0&&x.caption.length<=600&&Number.isInteger(x.page)&&typeof x.evidence==="string"&&x.evidence.trim().length>=15&&x.evidence.length<=600&&["flow","block","pulse","person"].includes(x.visual)&&src.pages.some((p:any)=>p.page===x.page&&normalize(p.text).includes(normalize(x.evidence)))))return bad("Animation non validée : preuves exactes du cours requises.",422);
    }
    const data={kind:"material",sourceId:body.sourceId,hash:src.hash,mode:body.mode,question,content,updatedAt:new Date().toISOString()};
    await save(id,data);return ok({id,...data});
