@@ -3,10 +3,11 @@ import {useEffect,useState} from "react";
 import ReactMarkdown from "react-markdown";
 import {useLifeOS} from "@/store/life-os";
 import {useItems} from "@/lib/hooks";
+import {AdaptiveStudy} from "../adaptive-study";
 import {StudyCoursePages} from "../study-course-pages";
 import {scoreQcm,reviewCard} from "@/lib/study/engine.mjs";
 import {BookOpen, GraduationCap, Brain, Stethoscope, CalendarDays, Layers, BarChart3, Upload, Timer, FileText, Sparkles, Search} from "lucide-react";
-const tabs=[["dashboard","Tableau de bord"],["library","Bibliothèque"],["studio","Studio IA"],["quiz","QCM"],["flashcards","Flashcards"],["clinical","Lab clinique"],["reference","Référentiel"],["planner","Planning"],["analytics","Statistiques"]];
+const tabs=[["dashboard","Tableau de bord"],["library","Bibliothèque"],["studio","Studio IA"],["quiz","QCM"],["adaptive","Révision adaptative"],["flashcards","Flashcards"],["clinical","Lab clinique"],["reference","Référentiel"],["planner","Planning"],["analytics","Statistiques"]];
 const labels:Record<string,string>={explanation:"Cours détaillé",summary:"Résumé examen",cheat:"Fiche imprimable",mindmap:"Carte mentale",podcast:"Podcast (lecture)",tutor:"Tuteur IA",quiz:"QCM",flashcards:"Flashcards",clinical:"Cas clinique",observation:"Observation médicale",reference:"Comparatifs"};
 const card="rounded-2xl border border-border bg-card p-4 sm:p-5";
 const btn="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed";
@@ -87,6 +88,7 @@ export function StudyView(){
    <div className="flex flex-wrap gap-2">{data.materials.filter((m:any)=>m.sourceId===source&&m.provider==="chatgpt-plus-local").map((m:any)=><button className={btn} key={m.id} onClick={()=>selectMaterial(m)}>Ouvrir · {labels[m.mode]} · Plus</button>)}</div>
    <details className="space-y-3"><summary className="cursor-pointer text-sm font-medium">Options API hébergée (facturation séparée)</summary>{modes(["explanation","summary","cheat","mindmap","podcast","tutor"],false)}</details>
  </section>}
+ {tab==="adaptive"&&<AdaptiveStudy/>}
  {tab==="quiz"&&<section className={card+" space-y-3"}><label className="text-sm">Nombre de questions <select className={field} value={quizCount} onChange={e=>setQuizCount(Number(e.target.value))}>{[10,20,40].map(n=><option key={n}>{n}</option>)}</select></label>{modes(["quiz"])}</section>}
  {tab==="flashcards"&&<section className={card}>{modes(["flashcards"])}</section>}
  {tab==="clinical"&&<section className={card}>{modes(["clinical","observation"])}</section>}
