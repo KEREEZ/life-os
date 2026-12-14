@@ -17,6 +17,9 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Scoped Study import tokens are verified inside the route; no other API is exposed.
+  if (pathname === "/api/study" && req.method === "POST" && /^Bearer study_[a-f0-9]{64}$/.test(req.headers.get("authorization") || "")) return NextResponse.next();
+
   // Check if session cookie exists (full verification happens server-side)
   const cookie = req.headers.get("cookie") || "";
   const hasSession = cookie.includes("lifeos-session=");
