@@ -3,6 +3,7 @@ const ts=require('typescript');
 test('study API authorization, source isolation, import dedupe, AI caching, token scope and revocation',async()=>{
  const {normalizeSource}=await import('./engine.mjs');
  const plus=await import('./plus-transfer.mjs');
+ const next=await import('./next-lesson.mjs');
  const map=new Map();let calls=0;
  const setting={
  findUnique:async({where})=>map.has(where.id)?{id:where.id,value:map.get(where.id)}:null,
@@ -15,10 +16,10 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  const auth={getUserFromRequest:async req=>{let id=req.headers.get('x-test-user');return id?{userId:id}:null},ok:data=>Response.json(data),bad:(error,status=400)=>Response.json({error},{status})};
  const ai={getAIPrefs:async()=>({aiEnabled:true}),aiChatCompletion:async()=>{calls++;return 'A summary [p. 1]'}};
  const code=ts.transpileModule(fs.readFileSync(__dirname+'/../../app/api/study/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const context={exports:{},require:n=>n==='@/lib/db'?{db}:n==='@/lib/auth-utils'?auth:n==='@/lib/ai-provider'?ai:n==='@/lib/study/engine.mjs'?{normalizeSource}:n==='@/lib/study/plus-transfer.mjs'?plus:require(n),URL,Request,Response};
+ const context={exports:{},require:n=>n==='@/lib/db'?{db}:n==='@/lib/auth-utils'?auth:n==='@/lib/ai-provider'?ai:n==='@/lib/study/engine.mjs'?{normalizeSource}:n==='@/lib/study/plus-transfer.mjs'?plus:n==='@/lib/study/next-lesson.mjs'?next:require(n),URL,Request,Response};
  vm.runInNewContext(code,context);
  const {GET,POST}=context.exports;
- function req(body,user,token){return new Request('https://example.test/api/study',{method:body?'POST':'GET',headers:{...(user?{'x-test-user':user}:{}),...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})})}
+ function req(body,user,token,query=''){return new Request('https://example.test/api/study'+query,{method:body?'POST':'GET',headers:{...(user?{'x-test-user':user}:{}),...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})})}
  const imp={action:'import',source:{path:'Cardio/ECG.pdf',pages:[{page:1,text:'Note fictive de test. Le catalogue contient trois fiches.'}]}};
  assert.equal((await GET(req())).status,401);
  assert.equal((await POST(req(imp))).status,401);
@@ -28,6 +29,15 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  assert.equal((await POST(req({action:'rotateSync'},null,token))).status,403);
  const imported=await (await POST(req(imp,null,token))).json();
  assert.equal((await (await POST(req(imp,null,token))).json()).unchanged,true);
+ const lookup='?lookup='+encodeURIComponent(imp.source.path);
+ const direct='?viewSource='+imported.id;
+ assert.equal((await GET(req(null,null,token,lookup))).status,401);
+ const found=await (await GET(req(null,'a',null,lookup))).json();
+ assert.deepEqual(found.source,{id:imported.id,path:imp.source.path,pageCount:1});
+ assert.equal((await (await GET(req(null,'b',null,lookup))).json()).source,null);
+ assert.equal((await GET(req(null,'b',null,direct))).status,404);
+ assert.deepEqual((await (await GET(req(null,'a',null,direct))).json()).pages,imp.source.pages);
+
  assert.equal((await (await GET(req(null,'b'))).json()).sources.length,0);
  const a=await (await GET(req(null,'a'))).json();assert.equal(a.sources.length,1);assert.equal(a.sources[0].pageCount,1);assert.equal(a.sources[0].pages,undefined);
  const gen={action:'generate',sourceId:imported.id,mode:'summary'};

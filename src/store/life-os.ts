@@ -38,8 +38,11 @@ interface LifeOSState {
   calendarLayers: string[];
   calendarLayerMode: "type" | "domain";
   journalEditId: string | null;
+  studyLaunchId: string | null;
 
   setView: (v: ViewKey) => void;
+  openStudySource: (id: string) => void;
+  clearStudyLaunch: () => void;
   openProject: (id: string) => void;
   setQuickCaptureOpen: (v: boolean) => void;
   openItemDetail: (id: string) => void;
@@ -63,8 +66,11 @@ export const useLifeOS = create<LifeOSState>((set) => ({
   calendarLayers: [],
   calendarLayerMode: "type",
   journalEditId: null,
+  studyLaunchId: null,
 
-  setView: (v) => set({ view: v, selectedProjectId: null }),
+  setView: (v) => set({ view: v, selectedProjectId: null, studyLaunchId: null }),
+  openStudySource: (id) => set({ view: "study", selectedProjectId: null, studyLaunchId: id }),
+  clearStudyLaunch: () => set({ studyLaunchId: null }),
   openProject: (id) => set({ view: "projects", selectedProjectId: id }),
   setQuickCaptureOpen: (v) => set({ quickCaptureOpen: v }),
   openItemDetail: (id) => set({ itemDetailId: id }),

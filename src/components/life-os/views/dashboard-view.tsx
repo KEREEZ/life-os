@@ -11,6 +11,8 @@ import { FollowUpDue } from "../follow-up-due";
 import { ReadingTracker } from "../reading-tracker";
 import { IntelligencePanel } from "../intelligence-panel";
 import { PersonalMetrics } from "../personal-metrics";
+import { NextStudyLesson } from "../next-study-lesson";
+import { pickStudyProject } from "@/lib/study/next-lesson.mjs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DOMAINS, ITEM_TYPE_MAP } from "@/lib/constants";
@@ -39,6 +41,7 @@ export function DashboardView() {
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
     .slice(0, 5);
 
+  const studyProject = pickStudyProject(projData?.projects);
   const projects = (projData?.projects || []).filter((p) => p.status === "active").slice(0, 4);
   const lastReview = reviewData?.reviews?.[0];
   const reviewAge = lastReview ? Math.floor((today.getTime() - new Date(lastReview.date).getTime()) / 86400000) : 999;
@@ -199,6 +202,8 @@ export function DashboardView() {
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-teal-500/10 blur-3xl" />
       </motion.div>
+
+      {studyProject && <NextStudyLesson projectId={studyProject.id} />}
 
       {/* Stat pills */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -5,7 +5,6 @@ import { useStats, useInbox } from "@/lib/hooks";
 import { Icon } from "./icon";
 import { DOMAINS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion } from "framer-motion";
 import {
   Sheet,
@@ -55,7 +54,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       {/* Scrollable nav */}
-      <ScrollArea className="flex-1 px-3 py-3">
+      <nav aria-label="LifeOS sections" className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-3 py-3">
         <div className="space-y-0.5">
           {NAV.map((n) => {
             const active = view === n.key;
@@ -106,10 +105,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             );
           })}
         </div>
-      </ScrollArea>
+      </nav>
 
       {/* Footer — Settings + Sign out */}
-      <div className="flex-shrink-0 border-t border-border/40 p-2">
+      <div className="shrink-0 border-t border-border/40 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           onClick={() => nav("settings")}
           className={cn(
@@ -134,7 +133,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { view } = useLifeOS();
 
   // Close mobile sidebar on view change
   const closeMobile = () => setMobileOpen(false);
@@ -142,7 +140,7 @@ export function Sidebar() {
   return (
     <>
       {/* Desktop sidebar — fixed height, scrollable */}
-      <aside className="hidden h-full w-60 flex-col border-r border-border/60 bg-sidebar/40 backdrop-blur-sm md:flex">
+      <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-border/60 bg-sidebar/40 backdrop-blur-sm md:flex">
         <SidebarContent />
       </aside>
 
@@ -157,14 +155,12 @@ export function Sidebar() {
 
       {/* Mobile sidebar — drawer */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-72 p-0">
+        <SheetContent side="left" className="h-dvh min-h-0 max-h-dvh w-72 max-w-full gap-0 overflow-hidden p-0">
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
             <SheetDescription>Navigate between Life OS views and life domains.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full flex-col">
-            <SidebarContent onNavigate={closeMobile} />
-          </div>
+          <SidebarContent onNavigate={closeMobile} />
         </SheetContent>
       </Sheet>
     </>

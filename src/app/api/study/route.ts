@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getUserFromRequest, ok, bad } from "@/lib/auth-utils";
 import { getAIPrefs, aiChatCompletion } from "@/lib/ai-provider";
 import { normalizeSource } from "@/lib/study/engine.mjs";
+import { relativeStudyPath } from "@/lib/study/next-lesson.mjs";
 import { JOB_FORMAT, checkPlusCitations, parsePlusJob, parsePlusResult, validPlusSelection } from "@/lib/study/plus-transfer.mjs";
 import { createHash, randomBytes } from "node:crypto";
 export const dynamic = "force-dynamic";
@@ -23,12 +24,31 @@ const modes:Record<string,string> = {
 export async function GET(req:Request) {
  const s=await getUserFromRequest(req); if(!s)return bad("Unauthorized",401);
  const prefix="study-"+s.userId+"-";
+ const query=new URL(req.url).searchParams;
+ const lookup=query.get("lookup"), viewSource=query.get("viewSource");
+ if(lookup!==null){
+   const path=relativeStudyPath(lookup);
+   if(!path)return bad("Chemin de cours invalide.");
+   const id="source-"+digest(path);
+   const row=await db.setting.findUnique({where:{id:prefix+id}});
+   if(!row)return ok({source:null});
+   const src=JSON.parse(row.value);
+   if(src.kind!=="source"||src.path!==path)return ok({source:null});
+   return ok({source:{id,path:src.path,pageCount:src.pages.length}});
+ }
+ if(viewSource!==null){
+   if(!/^source-[a-f0-9]{64}$/.test(viewSource))return bad("Identifiant de cours invalide.");
+   const row=await db.setting.findUnique({where:{id:prefix+viewSource}});
+   if(!row)return bad("Cours introuvable.",404);
+   const src=JSON.parse(row.value);
+   return ok({id:viewSource,path:src.path,pages:src.pages});
+ }
  const rows=await db.setting.findMany({where:{id:{startsWith:prefix}}});
  const records=rows.map(row=>({id:row.id.slice(prefix.length),...JSON.parse(row.value)}));
  const sources=records.filter(r=>r.kind==="source");
  const materials=records.filter(r=>r.kind==="material" && sources.some(src=>src.id===r.sourceId && src.hash===r.hash));
  const progress=records.filter(r=>r.kind==="progress");
- if(new URL(req.url).searchParams.get("export")==="1")return ok({version:1,sources,materials,progress});
+ if(query.get("export")==="1")return ok({version:1,sources,materials,progress});
  return ok({sources:sources.map(({pages,...r})=>({...r,pageCount:pages.length})),materials,progress,syncConnected:!!await db.setting.findUnique({where:{id:"study-sync-owner-"+s.userId}})});
 }
 export async function POST(req:Request) {
