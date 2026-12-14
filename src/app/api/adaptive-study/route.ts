@@ -11,7 +11,7 @@ async function context(userId:string){
  const sources=st.filter(r=>r.kind==="source"&&!/annale|ancien.?examen|past.?paper|rattrapage|qcm/i.test(r.path));
  const papers=ir.filter(r=>r.kind==="past");
  const questions=bank(papers,st.filter(r=>r.kind==="material"),sources),rank=rankings(papers);
- const records=Object.fromEntries(ar.filter(r=>r.kind==="review").map(r=>[r.id,r]));
+ const records:Record<string,any>=Object.fromEntries(ar.filter(r=>r.kind==="review").map(r=>[r.id,r]));
  const selection=ar.find(r=>r.id==="selection")||{topics:[],courses:[]};
  return {ap,sources,papers,questions,rank,records,selection};
 }
