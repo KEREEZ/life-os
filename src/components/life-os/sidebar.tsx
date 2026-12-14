@@ -18,6 +18,7 @@ import { useState } from "react";
 
 const NAV = [
   { key: "dashboard", name: "Dashboard", icon: "LayoutDashboard" },
+  { key: "intelligence", name: "AI Intelligence", icon: "Brain" },
   { key: "inbox", name: "Inbox", icon: "Inbox" },
   { key: "calendar", name: "Calendar", icon: "CalendarDays" },
   { key: "agenda", name: "Agenda", icon: "CalendarRange" },
