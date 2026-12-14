@@ -11,6 +11,7 @@ import { ShortcutsHelp } from "./shortcuts-help";
 import { NotificationManager } from "./notifications";
 import { OnboardingFlow } from "./onboarding-flow";
 import { AnimatePresence, motion } from "framer-motion";
+import { StudyView } from "./views/study-view";
 import { DashboardView } from "./views/dashboard-view";
 import { InboxView } from "./views/inbox-view";
 import { CalendarView } from "./views/calendar-view";
@@ -126,6 +127,7 @@ export function Shell() {
 }
 
 function ViewSwitcher({ view }: { view: string }) {
+  if (view === "study") return <StudyView />;
   if (view === "dashboard") return <DashboardView />;
   if (view === "inbox") return <InboxView />;
   if (view === "calendar") return <CalendarView />;
