@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,type ChangeEvent} from "react";
 import {Activity,Heart,Brain,BookOpen,Play,Pause,RotateCcw,ChevronLeft,ChevronRight,Search,ZoomIn,ZoomOut,Layers,FlaskConical,MessageCircle} from "lucide-react";
 import {atlasGroups,atlasPoints,atlasSearch} from "@/lib/study/medatlas-layout.mjs";
 import {StudyCoursePages} from "../study-course-pages";
@@ -49,7 +49,7 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
  const data=sources.length?sources:demo;
  const modules=Array.from(new Set(data.map(s=>s.module))).sort();
  const [module,setModule]=useState(""),[group,setGroup]=useState(""),[selected,setSelected]=useState(""),[search,setSearch]=useState(""),[angle,setAngle]=useState(0),[zoom,setZoom]=useState(1);
- const [showSource,setShowSource]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [showSource,setShowSource]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const active=modules.includes(module)?module:modules.find(m=>/card/i.test(m))||modules[0]||"";
  const courses=useMemo(()=>data.filter(s=>s.module===active),[data,active]);
  const groups=useMemo(()=>atlasGroups(courses) as {name:string;items:Source[]}[],[courses]);
@@ -64,16 +64,36 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
  const chosenLabel=chosen?title(chosen):"Choisis une famille";
  function openGroup(name:string){
    setGroup(group===name?"":name);
-   setSelected("");setShowSource(false);setError("");setSearch("");
+   setSelected("");setShowSource(false);setError("");setNotice("");setSearch("");
  }
- async function generate(){
+ async function plusRequest(body:unknown){
+   const r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+   const data=await r.json();
+   if(!r.ok)throw Error(data.error||"Échange ChatGPT Plus indisponible.");
+   return data;
+ }
+ async function exportAnimation(){
    if(!chosen||chosen.id.startsWith("demo-"))return;
-   setBusy(true);setError("");
+   setBusy(true);setError("");setNotice("");
    try{
-     const r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",sourceId:chosen.id,mode:"medatlas"})});
-     const j=await r.json();
-     if(!r.ok)throw Error(j.error||"Génération indisponible");
+     const job=await plusRequest({action:"exportPlusStudy",sourceId:chosen.id,mode:"medatlas"});
+     const url=URL.createObjectURL(new Blob([JSON.stringify(job)],{type:"application/json"}));
+     const a=document.createElement("a");a.href=url;a.download="lifeos-plus-demande-medatlas.json";a.click();
+     setTimeout(()=>URL.revokeObjectURL(url),1000);
+     setNotice("Demande téléchargée. Ouvre-la dans LifeOS Plus sur le PC.");
+   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
+ async function importAnimation(event:ChangeEvent<HTMLInputElement>){
+   const file=event.target.files?.[0];event.target.value="";
+   if(!file||!chosen)return;
+   setBusy(true);setError("");setNotice("");
+   try{
+     if(file.size>250000)throw Error("Fichier de résultat trop volumineux.");
+     let result;try{result=JSON.parse(await file.text())}catch{throw Error("Sélectionne le fichier JSON de résultat LifeOS Plus.")}
+     if(result?.mode!=="medatlas"||result.sourceId!==chosen.id)throw Error("Ce résultat ne correspond pas à l’animation de ce cours.");
+     await plusRequest({action:"importPlusStudy",result});
      await onRefresh();
+     setNotice("Animation enregistrée dans ce chapitre.");
    }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
  return <section aria-label="Atlas visuel MedAtlas" className="overflow-hidden rounded-3xl border border-[#29354a] bg-[#0b111d] text-[#e7f0f4]">
@@ -83,7 +103,7 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
        <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-slate-300">{sources.length?modules.length+" modules":"Démonstration · 6 exemples"}</span>
      </div>
      <div className="mt-3 flex flex-wrap gap-2" aria-label="Modules">
-       {modules.map(m=><button key={m} type="button" aria-pressed={m===active} onClick={()=>{setModule(m);setGroup("");setSelected("");setSearch("");setAngle(0);setZoom(1);setShowSource(false);setError("")}} className={control+(m===active?" border-teal-300/60 bg-teal-300/10 text-teal-200":"")}>{m}</button>)}
+       {modules.map(m=><button key={m} type="button" aria-pressed={m===active} onClick={()=>{setModule(m);setGroup("");setSelected("");setSearch("");setAngle(0);setZoom(1);setShowSource(false);setError("");setNotice("")}} className={control+(m===active?" border-teal-300/60 bg-teal-300/10 text-teal-200":"")}>{m}</button>)}
      </div>
      {!sources.length&&<p className="mt-2 text-xs text-slate-400">Aucun support importé n’est disponible pour cette session.</p>}
    </header>
@@ -95,7 +115,7 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
        <button type="button" className={control} aria-label="Tourner à gauche" onClick={()=>setAngle(a=>a-15)}>↺</button><button type="button" className={control} aria-label="Tourner à droite" onClick={()=>setAngle(a=>a+15)}>↻</button>
        <button type="button" className={control} aria-label="Zoom arrière" disabled={zoom===1} onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={15}/></button>
        <button type="button" className={control} aria-label="Zoom avant" disabled={zoom===2} onClick={()=>setZoom(z=>Math.min(2,z+.25))}><ZoomIn size={15}/></button>
-       <button type="button" className={control} onClick={()=>{setAngle(0);setZoom(1);setGroup("");setSelected("");setSearch("");setShowSource(false);setError("")}}>Réinitialiser</button>
+       <button type="button" className={control} onClick={()=>{setAngle(0);setZoom(1);setGroup("");setSelected("");setSearch("");setShowSource(false);setError("");setNotice("")}}>Réinitialiser</button>
      </div>
    </div>
    <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,28%)]">
@@ -140,7 +160,7 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
      <aside aria-label="Chapitres du module" className="min-w-0 border-t border-white/10 bg-[#101827] p-3 sm:p-4 lg:border-l lg:border-t-0">
        <div className="flex flex-wrap items-center justify-between gap-1">
          <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-teal-300">{query?"Résultats":focused?.name??"Vue d’ensemble"}</p>
-         {(focused||query)&&<button type="button" className="text-xs text-slate-300 underline underline-offset-2" onClick={()=>{setGroup("");setSearch("");setSelected("");setShowSource(false);setError("")}}>Tout afficher</button>}
+         {(focused||query)&&<button type="button" className="text-xs text-slate-300 underline underline-offset-2" onClick={()=>{setGroup("");setSearch("");setSelected("");setShowSource(false);setError("");setNotice("")}}>Tout afficher</button>}
        </div>
        <h3 className="mt-2 break-words text-lg font-semibold">{chosenLabel}</h3>
        {chosen?<div className="mt-2 space-y-2">
@@ -148,7 +168,12 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
          {!chosen.id.startsWith("demo-")&&<>
            <div className="flex flex-wrap gap-2"><button className={control} onClick={()=>onOpenCourse(chosen.id)}>Ouvrir le cours</button><button className={control} onClick={()=>setShowSource(v=>!v)}>Source</button></div>
            {showSource&&<StudyCoursePages id={chosen.id} key={chosen.id}/>}
-           {!material&&<><button className="w-full rounded-xl border border-teal-200/30 bg-teal-200/10 p-2.5 text-sm font-semibold text-teal-100 disabled:opacity-50" disabled={busy} onClick={generate}>{busy?"Génération…":"Générer une animation IA"}</button><p className="text-xs text-slate-400">Fournisseur IA configuré : des frais API peuvent s’appliquer.</p></>}
+           {!material&&<>
+             <button type="button" className="w-full rounded-xl border border-teal-200/30 bg-teal-200/10 p-2.5 text-sm font-semibold text-teal-100 disabled:opacity-50" disabled={busy} onClick={exportAnimation}>1. Télécharger la demande ChatGPT Plus</button>
+             <p className="text-xs text-slate-400">2. Ouvre la demande dans LifeOS Plus sur Windows. Aucun appel à l’API payante.</p>
+             <label className="block text-xs text-slate-300">3. Importer le résultat<input type="file" className="mt-1 block w-full" accept=".json,application/json" disabled={busy} onChange={importAnimation}/></label>
+           </>}
+           {notice&&<p role="status" className="text-xs text-teal-200">{notice}</p>}
            {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}
            {material&&Array.isArray(material.content)&&<Motion key={material.id} scenes={material.content}/>}
          </>}
@@ -157,7 +182,7 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
          <p className="text-xs text-slate-400">{shown.length} {shown.length===1?"chapitre":"chapitres"}</p>
          <div className="mt-2 max-h-64 space-y-1 overflow-y-auto lg:max-h-[35svh]">
            {shown.map(({course,name})=><button type="button" key={course.id} aria-current={selected===course.id?"true":undefined}
-             onClick={()=>{setSelected(course.id);setGroup(name);setShowSource(false);setError("")}}
+             onClick={()=>{setSelected(course.id);setGroup(name);setShowSource(false);setError("");setNotice("")}}
              className={"flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-white/10 "+(selected===course.id?"bg-white/10 text-teal-100":"text-slate-200")}>
              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{background:colors[groups.findIndex(g=>g.name===name)%colors.length]}}/><span className="break-words">{title(course)}</span></button>)}
          </div>

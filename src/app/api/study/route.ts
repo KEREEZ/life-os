@@ -3,7 +3,7 @@ import { getUserFromRequest, ok, bad } from "@/lib/auth-utils";
 import { getAIPrefs, aiChatCompletion } from "@/lib/ai-provider";
 import { normalizeSource } from "@/lib/study/engine.mjs";
 import { relativeStudyPath } from "@/lib/study/next-lesson.mjs";
-import { JOB_FORMAT, checkPlusCitations, parsePlusJob, parsePlusResult, validPlusSelection } from "@/lib/study/plus-transfer.mjs";
+import { JOB_FORMAT, checkPlusContent, decodeAtlasScenes, parsePlusJob, parsePlusResult, validPlusSelection } from "@/lib/study/plus-transfer.mjs";
 import { createHash, randomBytes } from "node:crypto";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -96,10 +96,11 @@ export async function POST(req:Request) {
    if(!row)return bad("Cours introuvable.",404);
    const src=JSON.parse(row.value);
    if(src.hash!==result.sourceHash)return bad("Ce cours a changé. Exporte une nouvelle demande.",409);
-   try{checkPlusCitations(result.content,src.pages);}catch(e){return bad(e instanceof Error?e.message:"Citations invalides.",422);}
+   let content;
+   try{content=checkPlusContent(result,src.pages);}catch(e){return bad(e instanceof Error?e.message:"Citations invalides.",422);}
    const provider="chatgpt-plus-local";
    const id="material-"+digest(JSON.stringify([provider,result.sourceId,src.hash,result.mode]));
-   const data={kind:"material",sourceId:result.sourceId,hash:src.hash,mode:result.mode,provider,question:"",content:result.content,updatedAt:new Date().toISOString()};
+   const data={kind:"material",sourceId:result.sourceId,hash:src.hash,mode:result.mode,provider,question:"",content,updatedAt:new Date().toISOString()};
    await save(id,data);
    return ok({id,...data});
  }
@@ -140,11 +141,7 @@ export async function POST(req:Request) {
      if(body.mode==="flashcards"&&!content.every(c=>typeof c.front==="string"&&typeof c.back==="string"))throw Error("Cartes invalides");
    }
    if(body.mode==="medatlas"){
-     const fenced=raw.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-     try{content=JSON.parse(fenced?.[1]??raw);}catch{return bad("Animation non structurée.",422);}
-     if(Array.isArray(content)&&!content.length)return bad("Aucune séquence suffisamment documentée dans ce support.",422);
-     const normalize=(s:string)=>s.normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
-     if(!Array.isArray(content)||content.length<3||content.length>6||!content.every((x:any)=>x&&typeof x.title==="string"&&x.title.trim().length>0&&x.title.length<=100&&typeof x.caption==="string"&&x.caption.trim().length>0&&x.caption.length<=600&&Number.isInteger(x.page)&&typeof x.evidence==="string"&&x.evidence.trim().length>=15&&x.evidence.length<=600&&["flow","block","pulse","person"].includes(x.visual)&&src.pages.some((p:any)=>p.page===x.page&&normalize(p.text).includes(normalize(x.evidence)))))return bad("Animation non validée : preuves exactes du cours requises.",422);
+     try{content=decodeAtlasScenes(raw,src.pages);}catch(e){return bad(e instanceof Error?e.message:"Animation invalide.",422);}
    }
    const data={kind:"material",sourceId:body.sourceId,hash:src.hash,mode:body.mode,question,content,updatedAt:new Date().toISOString()};
    await save(id,data);return ok({id,...data});

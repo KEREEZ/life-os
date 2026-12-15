@@ -84,6 +84,23 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  const callsAfterMovie=calls;
  assert.equal((await POST(req(movie,'a'))).status,200);
  assert.equal(calls,callsAfterMovie);
+ const animationExport=await POST(req({...exportJob,mode:'medatlas'},'a'));
+ assert.equal(animationExport.status,200);
+ const animationJob=await animationExport.json();
+ assert.deepEqual(animationJob.pages,imp.source.pages);
+ const animation={...result,mode:'medatlas',content:JSON.stringify(scenes)};
+ const localAnimation={action:'importPlusStudy',result:animation};
+ assert.equal((await POST(req(localAnimation,null,token))).status,403);
+ assert.equal((await POST(req(localAnimation,'b'))).status,404);
+ const wrongScene={...animation,content:JSON.stringify(scenes.map(scene=>({...scene,page:99})))};
+ assert.equal((await POST(req({...localAnimation,result:wrongScene},'a'))).status,422);
+ const validAnimation=await POST(req(localAnimation,'a'));
+ assert.equal(validAnimation.status,200,await validAnimation.clone().text());
+ const storedAnimation=await validAnimation.json();
+ assert.equal(storedAnimation.provider,'chatgpt-plus-local');
+ assert.deepEqual(storedAnimation.content,scenes);
+ assert.equal(calls,callsAfterMovie);
+
  await POST(req({...imp,source:{...imp.source,pages:[{page:1,text:'cours actualisé'}]}},'a'));
  assert.equal((await POST(req(localImport,'a'))).status,409);
  await POST(req({action:'revokeSync'},'a'));
