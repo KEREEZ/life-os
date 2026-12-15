@@ -6,6 +6,9 @@ import {StudyCoursePages} from "../study-course-pages";
 type Source={id:string;path:string;module:string;pageCount:number};
 type Scene={title:string;caption:string;page:number;evidence:string;visual:"flow"|"block"|"pulse"|"person"};
 type Material={id:string;sourceId:string;mode:string;content:Scene[]};
+const atlasBridgeUrl="http://127.0.0.1:47643";
+const atlasPairKey="lifeos-medatlas-pc-v1";
+const pairFormat=/^[0-9a-f]{64}$/;
 const colors=["#67d9ca","#a8a0f6","#f4bc81","#f28da9","#92c1f5","#aed78e","#e0c78e"];
 const demo:Source[]=["ECG normal","Bradycardies","Tachycardies","Troubles de conduction","ECG pathologique","Rhumatisme articulaire aigu"].map((name,i)=>({id:"demo-"+i,path:"Cardiologie/"+name,module:"Cardiologie",pageCount:0}));
 const title=(s:Source)=>s.path.split(/[\\/]/).pop()!.replace(/\.(pdf|docx|pptx|txt|md)$/i,"");
@@ -49,6 +52,8 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
  const data=sources.length?sources:demo;
  const modules=Array.from(new Set(data.map(s=>s.module))).sort();
  const [module,setModule]=useState(""),[group,setGroup]=useState(""),[selected,setSelected]=useState(""),[search,setSearch]=useState(""),[angle,setAngle]=useState(0),[zoom,setZoom]=useState(1);
+ const [pairToken,setPairToken]=useState("");
+ useEffect(()=>{try{const token=localStorage.getItem(atlasPairKey)??"";if(pairFormat.test(token))setPairToken(token)}catch{}},[]);
  const [showSource,setShowSource]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const active=modules.includes(module)?module:modules.find(m=>/card/i.test(m))||modules[0]||"";
  const courses=useMemo(()=>data.filter(s=>s.module===active),[data,active]);
@@ -71,6 +76,54 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
    const data=await r.json();
    if(!r.ok)throw Error(data.error||"Échange ChatGPT Plus indisponible.");
    return data;
+ }
+ async function pcRequest(path:string,data:unknown,token?:string){
+   let response:Response;
+   try{
+     const init:RequestInit&{targetAddressSpace:string}={
+       method:"POST",mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",targetAddressSpace:"loopback",
+       headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},
+       body:JSON.stringify(data),signal:AbortSignal.timeout(145000),
+     };
+     const url=atlasBridgeUrl+path;
+     let request:Request;
+     try{request=new Request(url,init)}
+     catch{
+       // Older browsers may reject the newer address-space enum before sending a request.
+       const {targetAddressSpace:_,...fallback}=init;
+       request=new Request(url,fallback);
+     }
+     response=await fetch(request);
+   }catch{throw Error("PC inaccessible. Ouvre LifeOS One-click et autorise l’accès local dans ton navigateur.")}
+   if(response.status===401){
+     try{localStorage.removeItem(atlasPairKey)}catch{}
+     setPairToken("");
+   }
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error||"LifeOS Plus est indisponible sur ce PC.");
+   return result;
+ }
+ async function pairPc(){
+   setBusy(true);setError("");setNotice("");
+   try{
+     const paired=await pcRequest("/pair",{});
+     if(typeof paired.token!=="string"||!pairFormat.test(paired.token))throw Error("Association du PC impossible.");
+     try{localStorage.setItem(atlasPairKey,paired.token)}catch{}
+     setPairToken(paired.token);
+     setNotice("PC associé. La génération se lance maintenant en un clic.");
+   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
+ async function createOnPc(){
+   if(!chosen||!pairToken||busy)return;
+   setBusy(true);setError("");setNotice("ChatGPT Plus prépare l’animation de ce cours…");
+   try{
+     const job=await plusRequest({action:"exportPlusStudy",sourceId:chosen.id,mode:"medatlas"});
+     const result=await pcRequest("/animation",job,pairToken);
+     if(result?.mode!=="medatlas"||result.sourceId!==chosen.id||result.sourceHash!==job.sourceHash)throw Error("Ce résultat ne correspond pas au cours sélectionné.");
+     await plusRequest({action:"importPlusStudy",result});
+     await onRefresh();
+     setNotice("Animation enregistrée dans ce chapitre.");
+   }catch(e){setNotice("");setError((e as Error).message)}finally{setBusy(false)}
  }
  async function exportAnimation(){
    if(!chosen||chosen.id.startsWith("demo-"))return;
@@ -169,9 +222,18 @@ export function MedAtlasView({sources,materials,onOpenCourse,onRefresh}:{sources
            <div className="flex flex-wrap gap-2"><button className={control} onClick={()=>onOpenCourse(chosen.id)}>Ouvrir le cours</button><button className={control} onClick={()=>setShowSource(v=>!v)}>Source</button></div>
            {showSource&&<StudyCoursePages id={chosen.id} key={chosen.id}/>}
            {!material&&<>
-             <button type="button" className="w-full rounded-xl border border-teal-200/30 bg-teal-200/10 p-2.5 text-sm font-semibold text-teal-100 disabled:opacity-50" disabled={busy} onClick={exportAnimation}>1. Télécharger la demande ChatGPT Plus</button>
-             <p className="text-xs text-slate-400">2. Ouvre la demande dans LifeOS Plus sur Windows. Aucun appel à l’API payante.</p>
-             <label className="block text-xs text-slate-300">3. Importer le résultat<input type="file" className="mt-1 block w-full" accept=".json,application/json" disabled={busy} onChange={importAnimation}/></label>
+             <button type="button" className="w-full rounded-xl border border-teal-200/30 bg-teal-200/10 p-2.5 text-sm font-semibold text-teal-100 disabled:opacity-50" disabled={busy} onClick={pairToken?createOnPc:pairPc}>
+               {busy?"En cours…":pairToken?"Générer avec ChatGPT Plus":"Associer ce PC"}
+             </button>
+             <p className="text-xs text-slate-400">{pairToken?"Seul le cours sélectionné est envoyé à ChatGPT Plus. Aucun appel API payant.":"Une seule fois : autorise l’accès local dans le navigateur et confirme sur Windows."}</p>
+             <details className="text-xs text-slate-400">
+               <summary className="cursor-pointer">Transfert manuel</summary>
+               <div className="mt-2 space-y-2">
+                 <button type="button" className={control} disabled={busy} onClick={exportAnimation}>Télécharger la demande ChatGPT Plus</button>
+                 <p>Ouvre la demande dans LifeOS Plus sur Windows.</p>
+                 <label className="block">Importer le résultat<input type="file" className="mt-1 block w-full" accept=".json,application/json" disabled={busy} onChange={importAnimation}/></label>
+               </div>
+             </details>
            </>}
            {notice&&<p role="status" className="text-xs text-teal-200">{notice}</p>}
            {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}
