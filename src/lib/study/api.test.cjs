@@ -4,7 +4,7 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  const {normalizeSource}=await import('./engine.mjs');
  const plus=await import('./plus-transfer.mjs');
  const next=await import('./next-lesson.mjs');
- const map=new Map();let calls=0;
+ const map=new Map();let calls=0;let aiOutput='A summary [p. 1]';
  const setting={
  findUnique:async({where})=>map.has(where.id)?{id:where.id,value:map.get(where.id)}:null,
  findMany:async({where})=>[...map].filter(([id])=>id.startsWith(where.id.startsWith)).map(([id,value])=>({id,value})),
@@ -14,7 +14,7 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  };
  const db={setting,$transaction:async list=>Promise.all(list)};
  const auth={getUserFromRequest:async req=>{let id=req.headers.get('x-test-user');return id?{userId:id}:null},ok:data=>Response.json(data),bad:(error,status=400)=>Response.json({error},{status})};
- const ai={getAIPrefs:async()=>({aiEnabled:true}),aiChatCompletion:async()=>{calls++;return 'A summary [p. 1]'}};
+ const ai={getAIPrefs:async()=>({aiEnabled:true}),aiChatCompletion:async()=>{calls++;return aiOutput}};
  const code=ts.transpileModule(fs.readFileSync(__dirname+'/../../app/api/study/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const context={exports:{},require:n=>n==='@/lib/db'?{db}:n==='@/lib/auth-utils'?auth:n==='@/lib/ai-provider'?ai:n==='@/lib/study/engine.mjs'?{normalizeSource}:n==='@/lib/study/plus-transfer.mjs'?plus:n==='@/lib/study/next-lesson.mjs'?next:require(n),URL,Request,Response};
  vm.runInNewContext(code,context);
@@ -70,6 +70,20 @@ test('study API authorization, source isolation, import dedupe, AI caching, toke
  const duplicate=await (await POST(req(localImport,'a'))).json();assert.equal(duplicate.id,local.id);
  const materials=(await (await GET(req(null,'a'))).json()).materials;
  assert.equal(materials.length,2);assert.equal(calls,1);
+ const scene={title:'Repère fictif',caption:'Description de test',page:1,evidence:'Le catalogue contient   trois fiches.',visual:'flow'};
+ const scenes=[scene,{...scene,title:'Deuxième repère'},{...scene,title:'Troisième repère'}];
+ const movie={action:'generate',sourceId:imported.id,mode:'medatlas'};
+ aiOutput=JSON.stringify(scenes.map(x=>({...x,page:9})));
+ assert.equal((await POST(req(movie,'a'))).status,422);
+ aiOutput=JSON.stringify(scenes.map(x=>({...x,evidence:'Une déclaration absente de la source.'})));
+ assert.equal((await POST(req(movie,'a'))).status,422);
+ aiOutput='```json\n'+JSON.stringify(scenes)+'\n```';
+ const movieResponse=await POST(req(movie,'a'));
+ assert.equal(movieResponse.status,200,await movieResponse.clone().text());
+ assert.deepEqual((await movieResponse.json()).content,scenes);
+ const callsAfterMovie=calls;
+ assert.equal((await POST(req(movie,'a'))).status,200);
+ assert.equal(calls,callsAfterMovie);
  await POST(req({...imp,source:{...imp.source,pages:[{page:1,text:'cours actualisé'}]}},'a'));
  assert.equal((await POST(req(localImport,'a'))).status,409);
  await POST(req({action:'revokeSync'},'a'));

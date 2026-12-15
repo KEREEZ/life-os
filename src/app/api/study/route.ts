@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const digest = (s:string) => createHash("sha256").update(s).digest("hex");
 const modes:Record<string,string> = {
+ medatlas:'Retourne uniquement un tableau JSON de 3 à 6 étapes pédagogiques dans l’ordre causal décrit par le cours, avec les champs title, caption, page (numéro), evidence (citation exacte et courte de la page), visual (un des quatre types flow, block, pulse, person). Chaque caption doit être strictement étayée par evidence. Choisis flow pour circulation, block pour obstruction, pulse pour activité électrique, person pour manifestation clinique. Ne propose pas de mécanisme absent de la source. Si aucune séquence est documentée, retourne [].',
  explanation:"Explique en détail la physiopathologie, la sémiologie et les notions du cours, avec exemples.",
  summary:"Fiche de révision concise, objectifs, points clés et pièges QCM.",
  cheat:"Fiche synthétique imprimable avec tableaux et mots-clés.",
@@ -137,6 +138,13 @@ export async function POST(req:Request) {
      if(!Array.isArray(content)||!content.length||content.length>50)throw Error("Réponse IA invalide");
      if(body.mode==="quiz"&&(content.length!==count||!content.every(q=>typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.options.every((o:any)=>typeof o==="string")&&Array.isArray(q.correct)&&q.correct.length>0&&q.correct.every((i:any)=>Number.isInteger(i)&&i>=0&&i<q.options.length)&&typeof q.explanation==="string")))throw Error("QCM invalide");
      if(body.mode==="flashcards"&&!content.every(c=>typeof c.front==="string"&&typeof c.back==="string"))throw Error("Cartes invalides");
+   }
+   if(body.mode==="medatlas"){
+     const fenced=raw.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+     try{content=JSON.parse(fenced?.[1]??raw);}catch{return bad("Animation non structurée.",422);}
+     if(Array.isArray(content)&&!content.length)return bad("Aucune séquence suffisamment documentée dans ce support.",422);
+     const normalize=(s:string)=>s.normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
+     if(!Array.isArray(content)||content.length<3||content.length>6||!content.every((x:any)=>x&&typeof x.title==="string"&&x.title.trim().length>0&&x.title.length<=100&&typeof x.caption==="string"&&x.caption.trim().length>0&&x.caption.length<=600&&Number.isInteger(x.page)&&typeof x.evidence==="string"&&x.evidence.trim().length>=15&&x.evidence.length<=600&&["flow","block","pulse","person"].includes(x.visual)&&src.pages.some((p:any)=>p.page===x.page&&normalize(p.text).includes(normalize(x.evidence)))))return bad("Animation non validée : preuves exactes du cours requises.",422);
    }
    const data={kind:"material",sourceId:body.sourceId,hash:src.hash,mode:body.mode,question,content,updatedAt:new Date().toISOString()};
    await save(id,data);return ok({id,...data});
