@@ -99,7 +99,7 @@ export function Shell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-screen-2xl px-4 py-5 sm:px-6 lg:px-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={view}
@@ -150,7 +150,7 @@ function ViewSwitcher({ view }: { view: string }) {
 function Footer({ onQuickCapture, onCommand }: { onQuickCapture: () => void; onCommand: () => void }) {
   return (
     <footer className="mt-auto border-t border-border/60 bg-background/60 px-4 py-4 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row">
+      <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row">
         <div className="flex items-center gap-1.5">
           <Icon name="Brain" className="h-3.5 w-3.5 text-emerald-500" />
           <span className="font-medium">Life OS</span>

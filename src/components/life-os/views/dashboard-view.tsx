@@ -443,12 +443,12 @@ export function DayHero({ due, overdue, completed, name = "Kereez", onNavigate }
       <div className="life-ridge life-ridge-front" />
       <div className="life-stars" />
     </div>
-    <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+    <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div className="max-w-xl">
         <p className="text-xs font-semibold tracking-wide text-white/80">{now ? new Intl.DateTimeFormat("en-GB", {timeZone:ZONE, weekday:"long", day:"numeric", month:"long"}).format(now) : "Today"} · Tangier</p>
-        <h1 className="mt-3 font-serif text-4xl font-normal leading-tight tracking-tight sm:text-5xl">{greeting}, {name}.</h1>
+        <h1 className="mt-2 font-serif text-3xl font-normal leading-tight tracking-tight sm:text-4xl">{greeting}, {name}.</h1>
         <p className="mt-2 text-sm text-white/90">{due ? due + " tasks on your list today." : "No tasks due today."}{overdue ? " " + overdue + " overdue." : ""}</p>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <button onClick={() => navigate("study")} className="life-hero-button"><Icon name="BookOpen" className="h-4 w-4" /> Study</button>
           <button onClick={() => navigate("focus")} className="life-hero-button"><Icon name="Zap" className="h-4 w-4" /> Focus</button>
           <button onClick={() => navigate("agenda")} className="life-hero-button"><Icon name="CalendarDays" className="h-4 w-4" /> Agenda</button>

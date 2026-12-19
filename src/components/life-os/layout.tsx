@@ -18,11 +18,11 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border/70 pb-4">
       <div className="flex items-center gap-3">
         {icon && (
           <span
-            className="flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
             style={{ background: color ? `${color}1a` : "var(--muted)", color: color || "var(--muted-foreground)" }}
           >
             <Icon name={icon} className="h-5 w-5" />
@@ -33,7 +33,7 @@ export function PageHeader({
           {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -56,7 +56,7 @@ export function SectionCard({
   return (
     <section className={cn("life-section rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>
       {title && (
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             {icon && <Icon name={icon} className="h-4 w-4 text-muted-foreground" />}
             {title}

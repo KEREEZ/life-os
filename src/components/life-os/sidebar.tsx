@@ -69,7 +69,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               >
                 {active && (
-                  <motion.span layoutId="nav-active" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
+                  <motion.span layoutId="nav-active" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#6F0F15] dark:bg-rose-400" />
                 )}
                 <Icon name={n.icon} className="h-4 w-4" />
                 <span className="flex-1 text-left">{n.name}</span>
