@@ -1,7 +1,7 @@
 "use client";
 
 import { useLifeOS } from "@/store/life-os";
-import { useStats, useItems, useProjects, useReviews } from "@/lib/hooks";
+import { useStats, useItems, useProjects, useReviews, useCalendar, useUpdateItem } from "@/lib/hooks";
 import { Icon } from "../icon";
 import { PageHeader, SectionCard, StatPill, EmptyState } from "../layout";
 import { ItemCard } from "../item-card";
@@ -18,6 +18,8 @@ import { Progress } from "@/components/ui/progress";
 import { DOMAINS, ITEM_TYPE_MAP } from "@/lib/constants";
 import { fmtDate, smartDate } from "@/lib/dates";
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export function DashboardView() {
   const { setView, openItemDetail, openProject, openItemEditor, setQuickCaptureOpen } = useLifeOS();
@@ -27,7 +29,6 @@ export function DashboardView() {
   const { data: reviewData, isLoading: reviewsLoading } = useReviews();
 
   const today = new Date();
-  const greeting = today.getHours() < 12 ? "Good morning" : today.getHours() < 18 ? "Good afternoon" : "Good evening";
 
   const tasks = todayData?.items || [];
   const tasksToday = tasks.filter((t) => {
@@ -35,9 +36,11 @@ export function DashboardView() {
     const d = new Date(t.dueDate);
     return d.toDateString() === today.toDateString();
   });
-  const overdue = tasks.filter((t) => t.dueDate && new Date(t.dueDate) < today && t.status !== "done");
+  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const overdue = tasks.filter((t) => t.dueDate && new Date(t.dueDate) < dayStart && t.status !== "done");
   const upcoming = tasks
-    .filter((t) => t.dueDate && new Date(t.dueDate) > today)
+    .filter((t) => t.dueDate && new Date(t.dueDate) >= tomorrow)
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
     .slice(0, 5);
 
@@ -179,30 +182,8 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
-      {/* Hero greeting */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent p-6"
-      >
-        <div className="relative z-10">
-          <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">{greeting}.</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            {tasksToday.length > 0
-              ? `You have ${tasksToday.length} task${tasksToday.length > 1 ? "s" : ""} due today.`
-              : overdue.length > 0
-                ? `${overdue.length} task${overdue.length > 1 ? "s" : ""} overdue.`
-                : "Your day is open. What matters most?"}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
-            {stats?.completedToday ? ` · ${stats.completedToday} completed today` : ""}
-          </p>
-        </div>
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-teal-500/10 blur-3xl" />
-      </motion.div>
-
+      <DayHero due={tasksToday.length} overdue={overdue.length} completed={stats?.completedToday ?? 0} />
+      <DailyTimeline />
       {studyProject && <NextStudyLesson projectId={studyProject.id} />}
 
       {/* Stat pills */}
@@ -222,6 +203,7 @@ export function DashboardView() {
       </div>
 
       <IntelligencePanel />
+      {stats?.habitStats?.length > 0 && <HabitConstellation habits={stats.habitStats} />}
       <PersonalMetrics />
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Today's focus — main column */}
@@ -422,4 +404,124 @@ export function DashboardView() {
       </div>
     </div>
   );
+}
+
+
+// Time-of-day artwork is original and follows Casablanca's clock, irrespective of device timezone.
+const ZONE = "Africa/Casablanca";
+const localDay = (d: Date) => {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+  return ["year","month","day"].map(type => parts.find(p => p.type === type)?.value).join("-");
+};
+function localHour(d: Date) {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "2-digit", hourCycle: "h23" }).format(d));
+}
+function localMinute(d: Date) {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, minute: "2-digit" }).formatToParts(d).find(p => p.type === "minute")?.value ?? 0);
+}
+function useDayClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    update();
+    const timer = setInterval(update, 30000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+function DayHero({ due, overdue, completed }: { due: number; overdue: number; completed: number }) {
+  const now = useDayClock();
+  const { setView } = useLifeOS();
+  const hour = now ? localHour(now) : 12;
+  const mode = hour < 6 || hour >= 20 ? "night" : hour < 9 ? "dawn" : hour >= 17 ? "dusk" : "day";
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return <section className="life-sky" data-sky={mode}>
+    <div className="life-sky-art" aria-hidden="true">
+      <div className="life-orb" />
+      <div className="life-ridge life-ridge-back" />
+      <div className="life-ridge life-ridge-front" />
+      <div className="life-stars" />
+    </div>
+    <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+      <div className="max-w-xl">
+        <p className="text-xs font-semibold tracking-wide text-white/80">{now ? new Intl.DateTimeFormat("en-GB", {timeZone:ZONE, weekday:"long", day:"numeric", month:"long"}).format(now) : "Today"} · Tangier</p>
+        <h1 className="mt-3 font-serif text-4xl font-normal leading-tight tracking-tight sm:text-5xl">{greeting}, Kereez.</h1>
+        <p className="mt-2 text-sm text-white/90">{due ? due + " tasks on your list today." : "No tasks due today."}{overdue ? " " + overdue + " overdue." : ""}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button onClick={() => setView("study")} className="life-hero-button"><Icon name="BookOpen" className="h-4 w-4" /> Study</button>
+          <button onClick={() => setView("focus")} className="life-hero-button"><Icon name="Zap" className="h-4 w-4" /> Focus</button>
+          <button onClick={() => setView("agenda")} className="life-hero-button"><Icon name="CalendarDays" className="h-4 w-4" /> Agenda</button>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-4 self-start rounded-2xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-md sm:self-auto">
+        <div><p className="text-xs text-white/80">Completed today</p><p className="mt-1 text-3xl font-semibold tabular-nums">{completed}</p></div>
+        <div className="h-10 w-px bg-white/20" />
+        <div><p className="text-xs text-white/80">Local time</p><p className="mt-1 text-xl font-semibold tabular-nums">{now ? new Intl.DateTimeFormat("en-GB",{timeZone:ZONE,hour:"2-digit",minute:"2-digit"}).format(now) : "—"}</p></div>
+      </div>
+    </div>
+  </section>;
+}
+type TimelineItem = { id: string; title: string; type: string; status: string; scheduledAt?: string | null; startDate?: string | null; dueDate?: string | null; project?: { color?: string } | null };
+function DailyTimeline() {
+  const now = useDayClock();
+  const date = localDay(now ?? new Date());
+  // Wider query range avoids UTC bucket errors in the API; select by Casablanca day below.
+  const from = new Date(date + "T00:00:00Z"); from.setUTCDate(from.getUTCDate() - 1);
+  const to = new Date(date + "T00:00:00Z"); to.setUTCDate(to.getUTCDate() + 2);
+  const { data, isLoading, isError } = useCalendar({from:from.toISOString(),to:to.toISOString()});
+  const { openItemDetail, setView } = useLifeOS();
+  const update = useUpdateItem();
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  const items = ((data?.items ?? []) as TimelineItem[]).filter(i => ["task","event","milestone"].includes(i.type) && i.status !== "archived");
+  const rows = items.flatMap(item => {
+    const value = [item.scheduledAt,item.startDate,item.dueDate].find(s => s && localDay(new Date(s)) === date);
+    if (!value) return [];
+    const d = new Date(value);
+    return [{ item, d, hour:localHour(d), minute:localMinute(d), movable: value === item.scheduledAt && item.status === "active" }];
+  }).sort((a,b) => +a.d - +b.d);
+  const first = Math.min(8, ...rows.map(r=>r.hour), now?localHour(now):8);
+  const last = Math.max(20, ...rows.map(r=>r.hour), now?localHour(now):20);
+  async function reschedule(id: string, hour: number, minute = 0) {
+    const row = rows.find(r => r.item.id === id && r.movable);
+    if (!row || update.isPending || hour < 0 || hour > 23 || minute < 0 || minute > 59) return;
+    const next = new Date(+row.d + ((hour-row.hour)*60 + minute-row.minute)*60000);
+    if (localDay(next) !== date) return;
+    if (+next === +row.d) return;
+    try { await update.mutateAsync({id,scheduledAt:next.toISOString()}); toast.success("Time block updated"); }
+    catch { toast.error("Could not reschedule. Nothing has changed."); }
+  }
+  return <SectionCard title="Your day" icon="CalendarRange" action={<Button variant="ghost" size="sm" onClick={()=>setView("agenda")}>Week view <Icon name="ArrowUpRight" className="ml-1 h-4 w-4"/></Button>}>
+    {isLoading || !now ? <div className="skeleton h-24 rounded-xl" /> : isError ? <p className="text-sm text-muted-foreground">Calendar could not be loaded.</p> : <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{rows.length} scheduled item{rows.length === 1 ? "" : "s"} · Casablanca time</span>
+        <span>Drag timed blocks to reschedule · click to open</span>
+      </div>
+      <div className="overflow-x-auto pb-2">
+        <div className="flex min-w-max gap-1.5">
+          {Array.from({length:last-first+1},(_,index)=>first+index).map(hour => <div key={hour} onDragOver={e=>{if(dragging){e.preventDefault();setTarget(hour);}}} onDragLeave={()=>setTarget(null)} onDrop={e=>{e.preventDefault();if(dragging)void reschedule(dragging,hour);setDragging(null);setTarget(null);}} className={"life-time-slot " + (target===hour?"life-drop-target ":"") + (now && hour===localHour(now)?"life-current-hour":"")}>
+            <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted-foreground">{String(hour).padStart(2,"0")}:00{now && hour===localHour(now) && <span className="h-2 w-2 rounded-full bg-primary" title="Current hour" />}</div>
+            {rows.filter(r=>r.hour===hour).map(r=>{
+              const color= r.item.project?.color || ITEM_TYPE_MAP[r.item.type]?.color || "#a78bfa";
+              return <div key={r.item.id} draggable={r.movable && !update.isPending} onDragStart={e=>{setDragging(r.item.id);e.dataTransfer.setData("text/plain",r.item.id);e.dataTransfer.effectAllowed="move";}} onDragEnd={()=>{setDragging(null);setTarget(null);}} className="life-time-block" style={{borderLeftColor:color}}>
+                <button className="w-full break-words text-left text-xs font-semibold leading-snug" onClick={()=>openItemDetail(r.item.id)}>{r.item.title}</button>
+                <div className="mt-1 text-[10px] text-muted-foreground">{String(r.hour).padStart(2,"0")}:{String(r.minute).padStart(2,"0")}{r.movable?" · timed":" · fixed"}</div>
+                {r.movable && <div className="mt-1 flex gap-1">{[-30,30].map(delta=>{const total=r.hour*60+r.minute+delta;return <button key={delta} disabled={update.isPending||total<0||total>=1440} aria-label={delta<0?"Move "+r.item.title+" 30 minutes earlier":"Move "+r.item.title+" 30 minutes later"} className="rounded border px-1 py-0.5 text-[10px] hover:bg-muted disabled:opacity-40" onClick={()=>void reschedule(r.item.id,Math.floor(total/60),total%60)}>{delta<0?"−30":"＋30"}</button>;})}</div>}
+              </div>;
+            })}
+          </div>)}
+        </div>
+      </div>
+      {!rows.length && <p className="mt-2 text-sm text-muted-foreground">No time blocks for today. Add an item in the calendar.</p>}
+    </>}
+  </SectionCard>;
+}
+function HabitConstellation({ habits }: { habits: { id: string; title: string; doneThisWeek: number }[] }) {
+  const { setView } = useLifeOS();
+  return <SectionCard title="Habit constellation" icon="Sparkles" action={<Button size="sm" variant="ghost" onClick={()=>setView("time_action")}>View habits</Button>}>
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{habits.slice(0,6).map((h,index)=><div key={h.id} className="life-habit-tile">
+      <div aria-hidden="true" className="flex h-12 items-center justify-center gap-1.5">{Array.from({length:7},(_,i)=><span key={i} className={i<h.doneThisWeek?"life-habit-star life-habit-star-on":"life-habit-star"} style={{animationDelay:(i*70+index*100)+"ms"}} />)}</div>
+      <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-medium">{h.title}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{h.doneThisWeek}/7</span></div>
+    </div>)}</div>
+  </SectionCard>;
 }
