@@ -1,3 +1,3 @@
 {
-  "buildCommand": "bun run build:vercel"
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then bun run build:vercel; else bun run build; fi"
 }

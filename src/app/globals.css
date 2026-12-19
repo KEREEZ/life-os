@@ -381,3 +381,94 @@
   color: var(--foreground) !important;
   border-radius: 4px !important;
 }
+
+/* LifeOS refresh — warm neutral surfaces and restrained burgundy accents. */
+:root {
+  --radius: 0.9rem;
+  --background: #f5f3f0;
+  --foreground: #25212b;
+  --card: #fffdfb;
+  --card-foreground: #25212b;
+  --popover: #fffdfb;
+  --popover-foreground: #25212b;
+  --primary: #6f0f15;
+  --primary-foreground: #ffffff;
+  --secondary: #eee8e3;
+  --secondary-foreground: #352b32;
+  --muted: #eae5e0;
+  --muted-foreground: #716775;
+  --accent: #f1e1e3;
+  --accent-foreground: #6f0f15;
+  --border: #e4dcd8;
+  --input: #ddd2ce;
+  --ring: #a85662;
+  --sidebar: #fcfaf7;
+  --sidebar-foreground: #352b32;
+  --sidebar-accent: #f1e1e3;
+  --sidebar-accent-foreground: #6f0f15;
+  --sidebar-primary: #6f0f15;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-border: #e4dcd8;
+}
+.dark {
+  --background: #16151b;
+  --foreground: #f5edf0;
+  --card: #211e27;
+  --card-foreground: #f5edf0;
+  --popover: #29242e;
+  --popover-foreground: #f5edf0;
+  --primary: #d98e99;
+  --primary-foreground: #24151b;
+  --secondary: #322b36;
+  --secondary-foreground: #f5edf0;
+  --muted: #302a35;
+  --muted-foreground: #b5a9b8;
+  --accent: #3d2933;
+  --accent-foreground: #f7c2cb;
+  --border: #3a333f;
+  --input: #4b3f4d;
+  --ring: #c57784;
+  --sidebar: #1b1821;
+  --sidebar-foreground: #ede5ed;
+  --sidebar-accent: #3d2933;
+  --sidebar-accent-foreground: #f7c2cb;
+  --sidebar-primary: #d98e99;
+  --sidebar-primary-foreground: #24151b;
+  --sidebar-border: #3a333f;
+}
+.life-shell main { background: radial-gradient(ellipse at 80% 0%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 48%), var(--background); }
+.life-section { box-shadow: 0 3px 16px #21162508; }
+.dark .life-section { box-shadow: 0 3px 16px #0b080d30; }
+.life-sky {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 26px;
+  min-height: 240px; padding: clamp(22px,4vw,40px); color: #fff;
+  background: linear-gradient(115deg,#42334b 0%,#976975 65%,#b58a7a 100%);
+}
+.life-sky[data-sky="dawn"] { background: linear-gradient(115deg,#594051,#b67b7d 65%,#f1b28c); }
+.life-sky[data-sky="day"] { background: linear-gradient(115deg,#354c66,#618ea1 70%,#a7d4cf); }
+.life-sky[data-sky="dusk"] { background: linear-gradient(115deg,#4b304b,#97606e 62%,#de9d77); }
+.life-sky[data-sky="night"] { background: linear-gradient(115deg,#211c37,#34345c 72%,#6e526e); }
+.life-sky-art { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+.life-sky-art::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#14101e77,transparent 80%); }
+.life-orb { position:absolute; top:13%; right:13%; width:clamp(65px,13vw,118px); aspect-ratio:1; border-radius:50%; background:#ffe1b0; box-shadow:0 0 60px 20px #ffe0c055; animation:life-drift 8s ease-in-out infinite alternate; }
+[data-sky="night"] .life-orb { background:#ddd8f0; box-shadow:0 0 60px 20px #d0caff44; }
+.life-ridge { position:absolute; width:115%; height:80%; left:-5%; bottom:-20%; opacity:.58; }
+.life-ridge-back { background:#777a94; clip-path:polygon(0 75%,16% 36%,32% 62%,47% 28%,66% 64%,79% 22%,100% 58%,100% 100%,0 100%); }
+.life-ridge-front { background:#32283f; clip-path:polygon(0 75%,14% 66%,31% 72%,47% 48%,63% 77%,80% 46%,100% 70%,100% 100%,0 100%); opacity:.72; }
+[data-sky="day"] .life-ridge-front { background:#284d57; }
+.life-stars { display:none; position:absolute; inset:0; background-image:radial-gradient(circle,#fff9 1px,transparent 1.8px); background-size:49px 47px; opacity:.6; mask-image:linear-gradient(black,transparent 80%); }
+[data-sky="night"] .life-stars { display:block; }
+.life-hero-button { display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border-radius:999px; border:1px solid #ffffff42; background:#ffffff20; color:white; font-size:13px; font-weight:600; transition:background .2s; }
+.life-hero-button:hover { background:#ffffff35; }
+.life-time-slot { width:132px; min-height:112px; padding:9px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--muted) 38%,var(--card)); transition:background .2s,border-color .2s; }
+.life-current-hour { border-color:var(--ring); background:var(--accent); }
+.life-drop-target { outline:2px dashed var(--primary); outline-offset:-2px; }
+.life-time-block { margin-top:6px; padding:7px; border-left:3px solid; border-radius:7px; background:var(--card); box-shadow:0 1px 4px #00000012; }
+.life-time-block[draggable="true"] { cursor:grab; }
+.life-time-block[draggable="true"]:active { cursor:grabbing; }
+.life-habit-tile { padding:12px; border:1px solid var(--border); border-radius:14px; background:linear-gradient(155deg,var(--card),var(--muted)); }
+.life-habit-star { display:block; width:12px; height:12px; border-radius:50%; background:var(--border); }
+.life-habit-star-on { background:#ca8a60; box-shadow:0 0 9px #d4a25a80; transform:rotate(45deg); border-radius:3px; animation:life-star-in .5s ease-out both; }
+@keyframes life-drift { to { transform:translateY(-8px); } }
+@keyframes life-star-in { from { opacity:0; transform:rotate(45deg) scale(.3); } to { opacity:1; transform:rotate(45deg) scale(1); } }
+@media(prefers-reduced-motion:reduce) { .life-orb,.life-habit-star-on { animation:none; } }

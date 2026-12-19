@@ -44,7 +44,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     <>
       {/* Brand */}
       <div className="flex h-14 flex-shrink-0 items-center gap-2.5 border-b border-border/40 px-4">
-        <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 shadow-sm">
+        <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#6f0f15] shadow-sm">
           <Icon name="Brain" className="h-5 w-5 text-white" />
         </div>
         <div>
@@ -69,7 +69,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               >
                 {active && (
-                  <motion.span layoutId="nav-active" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-emerald-500" />
+                  <motion.span layoutId="nav-active" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
                 )}
                 <Icon name={n.icon} className="h-4 w-4" />
                 <span className="flex-1 text-left">{n.name}</span>
@@ -83,7 +83,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         <div className="mt-4 mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">Life Domains</div>
         <div className="space-y-0.5">
-          <button onClick={() => nav("study")} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold", view === "study" ? "bg-indigo-500/15 text-indigo-500" : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground")}><span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-500"><Icon name="BookOpen" className="h-3 w-3" /></span>Study</button>
+          <button onClick={() => nav("study")} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold", view === "study" ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground")}><span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-500"><Icon name="BookOpen" className="h-3 w-3" /></span>Study</button>
           {DOMAINS.map((d) => {
             const active = view === d.key;
             const count = stats?.byDomain?.find((b: any) => b.domain === d.key)?.count;
@@ -140,7 +140,7 @@ export function Sidebar() {
   return (
     <>
       {/* Desktop sidebar — fixed height, scrollable */}
-      <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-border/60 bg-sidebar/40 backdrop-blur-sm md:flex">
+      <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-border/60 bg-sidebar md:flex">
         <SidebarContent />
       </aside>
 

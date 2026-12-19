@@ -33,7 +33,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-card/90 px-4 backdrop-blur-md">
       <div className="h-10 w-10 shrink-0 md:hidden" aria-hidden="true" />
       {/* Search */}
       <Popover open={open && q.length > 0} onOpenChange={setOpen}>
@@ -119,7 +119,7 @@ export function Topbar() {
 
         <Button
           onClick={() => setQuickCaptureOpen(true)}
-          className="h-9 gap-1.5 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm hover:from-emerald-600 hover:to-teal-700"
+          className="h-9 gap-1.5 bg-[#6f0f15] text-white shadow-sm hover:bg-[#8a2631]"
         >
           <Icon name="Zap" className="h-4 w-4" />
           <span className="hidden sm:inline">Quick Capture</span>

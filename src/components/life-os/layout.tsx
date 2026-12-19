@@ -54,7 +54,7 @@ export function SectionCard({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-border/60 bg-card/50 p-4 backdrop-blur-sm", className)}>
+    <section className={cn("life-section rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>
       {title && (
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -108,7 +108,7 @@ export function StatPill({
   icon?: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/40 px-3 py-2.5">
+    <div className="life-section flex min-h-20 items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 sm:px-4">
       {icon && (
         <span
           className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -118,7 +118,7 @@ export function StatPill({
         </span>
       )}
       <div>
-        <div className="text-lg font-semibold leading-none">{value}</div>
+        <div className="text-2xl font-semibold leading-none tracking-tight tabular-nums">{value}</div>
         <div className="mt-0.5 text-[11px] text-muted-foreground">{label}</div>
       </div>
     </div>
