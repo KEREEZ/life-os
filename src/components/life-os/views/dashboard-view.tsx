@@ -429,9 +429,10 @@ function useDayClock() {
   }, []);
   return now;
 }
-function DayHero({ due, overdue, completed }: { due: number; overdue: number; completed: number }) {
+export function DayHero({ due, overdue, completed, name = "Kereez", onNavigate }: { due: number; overdue: number; completed: number; name?: string; onNavigate?: (view: "study" | "focus" | "agenda") => void }) {
   const now = useDayClock();
   const { setView } = useLifeOS();
+  const navigate = onNavigate ?? setView;
   const hour = now ? localHour(now) : 12;
   const mode = hour < 6 || hour >= 20 ? "night" : hour < 9 ? "dawn" : hour >= 17 ? "dusk" : "day";
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -445,12 +446,12 @@ function DayHero({ due, overdue, completed }: { due: number; overdue: number; co
     <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
       <div className="max-w-xl">
         <p className="text-xs font-semibold tracking-wide text-white/80">{now ? new Intl.DateTimeFormat("en-GB", {timeZone:ZONE, weekday:"long", day:"numeric", month:"long"}).format(now) : "Today"} · Tangier</p>
-        <h1 className="mt-3 font-serif text-4xl font-normal leading-tight tracking-tight sm:text-5xl">{greeting}, Kereez.</h1>
+        <h1 className="mt-3 font-serif text-4xl font-normal leading-tight tracking-tight sm:text-5xl">{greeting}, {name}.</h1>
         <p className="mt-2 text-sm text-white/90">{due ? due + " tasks on your list today." : "No tasks due today."}{overdue ? " " + overdue + " overdue." : ""}</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <button onClick={() => setView("study")} className="life-hero-button"><Icon name="BookOpen" className="h-4 w-4" /> Study</button>
-          <button onClick={() => setView("focus")} className="life-hero-button"><Icon name="Zap" className="h-4 w-4" /> Focus</button>
-          <button onClick={() => setView("agenda")} className="life-hero-button"><Icon name="CalendarDays" className="h-4 w-4" /> Agenda</button>
+          <button onClick={() => navigate("study")} className="life-hero-button"><Icon name="BookOpen" className="h-4 w-4" /> Study</button>
+          <button onClick={() => navigate("focus")} className="life-hero-button"><Icon name="Zap" className="h-4 w-4" /> Focus</button>
+          <button onClick={() => navigate("agenda")} className="life-hero-button"><Icon name="CalendarDays" className="h-4 w-4" /> Agenda</button>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-4 self-start rounded-2xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-md sm:self-auto">
@@ -516,9 +517,9 @@ function DailyTimeline() {
     </>}
   </SectionCard>;
 }
-function HabitConstellation({ habits }: { habits: { id: string; title: string; doneThisWeek: number }[] }) {
+export function HabitConstellation({ habits, onViewHabits }: { habits: { id: string; title: string; doneThisWeek: number }[]; onViewHabits?: () => void }) {
   const { setView } = useLifeOS();
-  return <SectionCard title="Habit constellation" icon="Sparkles" action={<Button size="sm" variant="ghost" onClick={()=>setView("time_action")}>View habits</Button>}>
+  return <SectionCard title="Habit constellation" icon="Sparkles" action={<Button size="sm" variant="ghost" onClick={onViewHabits ?? (()=>setView("time_action"))}>View habits</Button>}>
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{habits.slice(0,6).map((h,index)=><div key={h.id} className="life-habit-tile">
       <div aria-hidden="true" className="flex h-12 items-center justify-center gap-1.5">{Array.from({length:7},(_,i)=><span key={i} className={i<h.doneThisWeek?"life-habit-star life-habit-star-on":"life-habit-star"} style={{animationDelay:(i*70+index*100)+"ms"}} />)}</div>
       <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-medium">{h.title}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{h.doneThisWeek}/7</span></div>

@@ -7,6 +7,9 @@ const PUBLIC_ROUTES = ["/", "/login", "/api/auth", "/api/public-prefs"];
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Database-free visual review only on Vercel preview deployments.
+  if (process.env.VERCEL_ENV === "preview" && pathname === "/design-preview") return NextResponse.next();
+
   // Allow public routes
   if (PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"))) {
     return NextResponse.next();
