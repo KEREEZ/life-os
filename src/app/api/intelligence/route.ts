@@ -2,6 +2,7 @@ import {db} from "@/lib/db";
 import {getUserFromRequest,ok,bad} from "@/lib/auth-utils";
 import {getAIPrefs,aiChatCompletion} from "@/lib/ai-provider";
 import {retrieve,pastStats,readiness,planTasks,cosine} from "@/lib/intelligence-hub/engine.mjs";
+import {normalizeAgentPolicy,agentAllowed} from "@/lib/agent-policy.mjs";
 import {createHash,randomUUID} from "node:crypto";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
@@ -18,7 +19,7 @@ export async function GET(req:Request){
  const sources=st.filter(r=>r.kind==="source"&&!pastPattern.test(r.path));
  const mats=st.filter(r=>r.kind==="material"&&sources.some(src=>src.id===r.sourceId&&src.hash===r.hash));
  let questions=ir.filter(r=>r.kind==="past").flatMap(r=>r.questions);
- return ok({readiness:readiness(sources,mats,st.filter(r=>r.kind==="progress")),past:pastStats(questions),pastSources:st.filter(r=>r.kind==="source"&&pastPattern.test(r.path)).map(r=>({id:r.id,path:r.path})),papers:ir.filter(r=>r.kind==="past").map(r=>({id:r.id,title:r.title,year:r.year,count:r.questions.length})),mistakes:st.filter(r=>r.kind==="progress").flatMap(p=>{const m=mats.find(m=>m.id===p.materialId&&m.mode==="quiz");return m&&Array.isArray(p.data?.mistakes)?p.data.mistakes.map((i:number)=>({source:sources.find(s=>s.id===m.sourceId)?.path,question:m.content[i]?.question,explanation:m.content[i]?.explanation})).filter(x=>x.question):[]}).slice(0,100),plans:ir.filter(r=>r.kind==="plan").sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,10),events:items.filter(i=>i.type==="event"&&studyPattern.test(i.title)).map(i=>({title:i.title,date:i.startDate||i.scheduledAt||i.dueDate})),indexedPages:ir.filter(r=>r.kind==="embedding").length,serverKey:!!process.env.OPENAI_API_KEY});
+ return ok({agentPolicy:normalizeAgentPolicy(ir.find(r=>r.id==="agent-policy")?.policy),readiness:readiness(sources,mats,st.filter(r=>r.kind==="progress")),past:pastStats(questions),pastSources:st.filter(r=>r.kind==="source"&&pastPattern.test(r.path)).map(r=>({id:r.id,path:r.path})),papers:ir.filter(r=>r.kind==="past").map(r=>({id:r.id,title:r.title,year:r.year,count:r.questions.length})),mistakes:st.filter(r=>r.kind==="progress").flatMap(p=>{const m=mats.find(m=>m.id===p.materialId&&m.mode==="quiz");return m&&Array.isArray(p.data?.mistakes)?p.data.mistakes.map((i:number)=>({source:sources.find(s=>s.id===m.sourceId)?.path,question:m.content[i]?.question,explanation:m.content[i]?.explanation})).filter(x=>x.question):[]}).slice(0,100),plans:ir.filter(r=>r.kind==="plan").sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,10),events:items.filter(i=>i.type==="event"&&studyPattern.test(i.title)).map(i=>({title:i.title,date:i.startDate||i.scheduledAt||i.dueDate})),indexedPages:ir.filter(r=>r.kind==="embedding").length,serverKey:!!process.env.OPENAI_API_KEY});
 }
 async function ask(req:Request,system:string,user:string){
  const prefs=await getAIPrefs(req as any);if(!prefs.aiEnabled)throw Error("Enable AI in Settings.");
@@ -41,6 +42,14 @@ export async function POST(req:Request){
  const save=(id:string,value:any)=>db.setting.upsert({where:{id:prefix+id},create:{id:prefix+id,value:JSON.stringify(value)},update:{value:JSON.stringify(value)}});
  try{
  const body=await req.json();
+ if(body.action==="agentPolicy"){
+   if(!body.policy||!["knowledge","annales","planner"].every(k=>typeof body.policy[k]==="boolean"))return bad("Invalid agent policy");
+   const policy=normalizeAgentPolicy(body.policy);
+   await save("agent-policy",{kind:"agent-policy",policy,updatedAt:new Date().toISOString()});
+   return ok({policy});
+ }
+ const policyRow=await db.setting.findUnique({where:{id:prefix+"agent-policy"}});
+ if(!agentAllowed(safeJson(policyRow?.value||null).policy,body.action))return bad("This agent is paused or the action is unavailable.",403);
  if(body.action==="importPast"){
  const title=String(body.title||"").trim().slice(0,200),year=Number(body.year);
  if(!title||!Number.isInteger(year)||year<1990||year>2100||!Array.isArray(body.questions)||body.questions.length<1||body.questions.length>300)return bad("Invalid paper");

@@ -20,6 +20,7 @@ const NAV = [
   { key: "intelligence", name: "AI Intelligence", icon: "Brain" },
   { key: "inbox", name: "Inbox", icon: "Inbox" },
   { key: "calendar", name: "Calendar", icon: "CalendarDays" },
+  { key: "roadmap", name: "Roadmap & Board", icon: "CalendarRange" },
   { key: "agenda", name: "Agenda", icon: "CalendarRange" },
   { key: "focus", name: "Focus", icon: "Brain" },
   { key: "projects", name: "Projects", icon: "FolderKanban" },

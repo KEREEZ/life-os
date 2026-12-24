@@ -28,6 +28,7 @@ const NAV_ITEMS: { key: ViewKey; name: string; icon: string; group: string }[] =
   { key: "dashboard", name: "Dashboard", icon: "LayoutDashboard", group: "Navigate" },
   { key: "inbox", name: "Inbox", icon: "Inbox", group: "Navigate" },
   { key: "calendar", name: "Master Calendar", icon: "CalendarDays", group: "Navigate" },
+  { key: "roadmap", name: "Roadmap & Board", icon: "CalendarRange", group: "Navigate" },
   { key: "agenda", name: "Weekly Agenda", icon: "CalendarRange", group: "Navigate" },
   { key: "focus", name: "Focus", icon: "Brain", group: "Navigate" },
   { key: "projects", name: "Projects & Threads", icon: "FolderKanban", group: "Navigate" },

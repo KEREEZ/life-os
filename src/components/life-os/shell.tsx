@@ -16,6 +16,7 @@ import { StudyView } from "./views/study-view";
 import { DashboardView } from "./views/dashboard-view";
 import { InboxView } from "./views/inbox-view";
 import { CalendarView } from "./views/calendar-view";
+import { RoadmapView } from "./views/roadmap-view";
 import { ProjectsView } from "./views/projects-view";
 import { ReviewsView } from "./views/reviews-view";
 import { DomainView } from "./views/domain-view";
@@ -133,6 +134,7 @@ function ViewSwitcher({ view }: { view: string }) {
   if (view === "dashboard") return <DashboardView />;
   if (view === "inbox") return <InboxView />;
   if (view === "calendar") return <CalendarView />;
+  if (view === "roadmap") return <RoadmapView />;
   if (view === "agenda") return <AgendaView />;
   if (view === "focus") return <FocusView />;
   if (view === "projects") return <ProjectsView />;

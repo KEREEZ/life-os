@@ -6,6 +6,7 @@ export type ViewKey =
   | "dashboard"
   | "inbox"
   | "calendar"
+  | "roadmap"
   | "projects"
   | "reviews"
   | "all"
