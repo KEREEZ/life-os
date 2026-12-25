@@ -3,6 +3,7 @@ import { getUserFromRequest, ok, bad } from "@/lib/auth-utils";
 import { getAIPrefs, aiChatCompletion } from "@/lib/ai-provider";
 import { normalizeSource } from "@/lib/study/engine.mjs";
 import { relativeStudyPath } from "@/lib/study/next-lesson.mjs";
+import { validateCatalog, catalogEntry, matchedCatalogSource, displayStudySources, fullStudyBackup } from "@/lib/study/catalog.mjs";
 import { JOB_FORMAT, checkPlusContent, decodeAtlasScenes, parsePlusJob, parsePlusResult, validPlusSelection } from "@/lib/study/plus-transfer.mjs";
 import { createHash, randomBytes } from "node:crypto";
 export const dynamic = "force-dynamic";
@@ -30,6 +31,13 @@ export async function GET(req:Request) {
  if(lookup!==null){
    const path=relativeStudyPath(lookup);
    if(!path)return bad("Chemin de cours invalide.");
+   const catalogRow=await db.setting.findUnique({where:{id:prefix+"catalog"}});
+   const alias=catalogEntry(catalogRow?JSON.parse(catalogRow.value):null,path);
+   if(alias){
+     const mapped=await db.setting.findUnique({where:{id:prefix+alias.sourceId}});
+     const src=mapped?JSON.parse(mapped.value):null;
+     if(matchedCatalogSource(alias,src))return ok({source:{id:alias.sourceId,path,pageCount:src.pages.length}});
+   }
    const id="source-"+digest(path);
    const row=await db.setting.findUnique({where:{id:prefix+id}});
    if(!row)return ok({source:null});
@@ -49,8 +57,9 @@ export async function GET(req:Request) {
  const sources=records.filter(r=>r.kind==="source");
  const materials=records.filter(r=>r.kind==="material" && sources.some(src=>src.id===r.sourceId && src.hash===r.hash));
  const progress=records.filter(r=>r.kind==="progress");
- if(query.get("export")==="1")return ok({version:1,sources,materials,progress});
- return ok({sources:sources.map(({pages,...r})=>({...r,pageCount:pages.length})),materials,progress,syncConnected:!!await db.setting.findUnique({where:{id:"study-sync-owner-"+s.userId}})});
+ const catalog=records.find(r=>r.id==="catalog"&&r.kind==="catalog");
+ if(query.get("export")==="1")return ok(fullStudyBackup(records,catalog));
+ return ok({sources:displayStudySources(sources,catalog),materials,progress,catalogUpdatedAt:catalog?.updatedAt??null,syncConnected:!!await db.setting.findUnique({where:{id:"study-sync-owner-"+s.userId}})});
 }
 export async function POST(req:Request) {
  const s=await getUserFromRequest(req);
@@ -78,8 +87,18 @@ export async function POST(req:Request) {
    const hash=digest(JSON.stringify(src.pages));
    const prior=await db.setting.findUnique({where:{id:prefix+id}});
    if(prior&&JSON.parse(prior.value).hash===hash)return ok({id,hash,unchanged:true});
-   await save(id,{...src,kind:"source",hash,updatedAt:new Date().toISOString()});
+   if(prior&&body.noOverwrite===true)return bad("Ce cours existe déjà avec un autre contenu. Aucun remplacement effectué.",409);
+   const record={...src,kind:"source",hash,updatedAt:new Date().toISOString()};
+   if(body.noOverwrite===true)await db.setting.create({data:{id:prefix+id,value:JSON.stringify(record)}});
+   else await save(id,record);
    return ok({id,hash});
+ }
+ if(body.action==="importCatalog"){
+   const rows=await db.setting.findMany({where:{id:{startsWith:prefix+"source-"}}});
+   const sources=rows.map(row=>({id:row.id.slice(prefix.length),...JSON.parse(row.value)}));
+   const catalog=validateCatalog(body.catalog,sources);
+   await save("catalog",catalog);
+   return ok({active:catalog.active.length,aliases:catalog.legacy.length,archived:catalog.archivedSourceIds.length});
  }
  if(body.action==="exportPlusStudy"){
    if(!validPlusSelection(body.sourceId,body.mode))return bad("Sélection de cours invalide.");

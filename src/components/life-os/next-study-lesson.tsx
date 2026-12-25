@@ -25,7 +25,7 @@ export function NextStudyLesson({projectId}:{projectId:string}) {
   const path=relativeStudyPath(next?.metadata.sourcePath);
   const lookup=useQuery({
     queryKey:["study-source-lookup",path],
-    enabled:!!path && /\.(pdf|pptx|docx|txt|md)$/i.test(path),
+    enabled:!!path && /\.(pdf|pptx|ppt|pptm|docx|txt|md)$/i.test(path),
     queryFn:async()=>{
       const r=await fetch("/api/study?lookup="+encodeURIComponent(path!),{cache:"no-store"});
       if(!r.ok)throw Error("Vérification impossible");
