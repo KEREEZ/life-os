@@ -18,8 +18,8 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border/70 pb-4">
-      <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border pb-5">
+      <div className="flex min-w-0 items-center gap-3">
         {icon && (
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
@@ -29,7 +29,7 @@ export function PageHeader({
           </span>
         )}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
           {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
@@ -56,8 +56,8 @@ export function SectionCard({
   return (
     <section className={cn("life-section rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>
       {title && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight">
             {icon && <Icon name={icon} className="h-4 w-4 text-muted-foreground" />}
             {title}
           </h3>
@@ -119,7 +119,7 @@ export function StatPill({
       )}
       <div>
         <div className="text-2xl font-semibold leading-none tracking-tight tabular-nums">{value}</div>
-        <div className="mt-0.5 text-[11px] text-muted-foreground">{label}</div>
+        <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
       </div>
     </div>
   );

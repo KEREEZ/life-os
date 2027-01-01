@@ -88,7 +88,7 @@ export function SanctuaryView() {
         />
 
         {/* Daily affirmation skeleton */}
-        <div className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-transparent p-8 text-center">
+        <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-accent/40 p-8 text-center">
           <div className="mx-auto max-w-2xl space-y-3">
             <div className="mx-auto h-4 w-32 skeleton rounded bg-muted/40" />
             <div className="mx-auto h-8 w-96 skeleton rounded bg-muted/40" />
@@ -115,7 +115,7 @@ export function SanctuaryView() {
           <SectionCard title="Your visions" icon="Eye">
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="rounded-xl border border-border/40 bg-gradient-to-br from-violet-500/5 to-transparent p-4">
+                <div key={i} className="rounded-xl border border-border/40 bg-card p-4">
                   <div className="flex items-start gap-3">
                     <div className="h-8 w-8 skeleton rounded-lg bg-muted/40" />
                     <div className="flex-1 space-y-2">
@@ -172,7 +172,7 @@ export function SanctuaryView() {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-transparent p-8 text-center"
+          className="relative overflow-hidden rounded-3xl border border-primary/20 bg-accent/40 p-8 text-center"
         >
           <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-fuchsia-500/10 blur-3xl" />
@@ -229,8 +229,7 @@ export function SanctuaryView() {
                   duration: currentBreath.secs,
                   ease: "easeInOut",
                 }}
-                className="flex h-40 w-40 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 shadow-lg"
-                style={{ boxShadow: "0 0 60px rgba(167, 139, 250, 0.3)" }}
+                className="flex h-40 w-40 items-center justify-center rounded-full bg-primary text-primary-foreground"
               >
                 <AnimatePresence mode="wait">
                   {breathing && (
@@ -240,7 +239,7 @@ export function SanctuaryView() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.3 }}
-                      className="text-center text-white"
+                      className="text-center text-primary-foreground"
                     >
                       <div className="text-lg font-semibold">{currentBreath.label}</div>
                       <div className="text-xs opacity-80">{currentBreath.secs}s</div>
@@ -252,7 +251,7 @@ export function SanctuaryView() {
 
             <div className="relative mt-8">
               {!breathing ? (
-                <Button onClick={() => setBreathing(true)} className="gap-2 bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
+                <Button onClick={() => setBreathing(true)} className="gap-2">
                   <Icon name="Play" className="h-4 w-4" /> Begin breathing
                 </Button>
               ) : (
@@ -287,7 +286,7 @@ export function SanctuaryView() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.05 }}
                   onClick={() => openItemDetail(v.id)}
-                  className="group block w-full rounded-xl border border-border/60 bg-gradient-to-br from-violet-500/5 to-transparent p-4 text-left transition-all hover:border-violet-500/30 hover:shadow-sm"
+                  className="group block w-full rounded-xl border border-border/60 bg-card p-4 text-left transition-all hover:border-violet-500/30 hover:shadow-sm"
                 >
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500">

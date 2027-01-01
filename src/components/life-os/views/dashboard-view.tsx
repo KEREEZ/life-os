@@ -18,7 +18,7 @@ import { Progress } from "@/components/ui/progress";
 import { DOMAINS, ITEM_TYPE_MAP } from "@/lib/constants";
 import { fmtDate, smartDate } from "@/lib/dates";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 export function DashboardView() {
@@ -183,28 +183,25 @@ export function DashboardView() {
   return (
     <div className="space-y-6">
       <DayHero due={tasksToday.length} overdue={overdue.length} completed={stats?.completedToday ?? 0} />
-      <DailyTimeline />
       {studyProject && <NextStudyLesson projectId={studyProject.id} />}
+      <DailyTimeline />
 
       {/* Stat pills */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <button onClick={() => setView("inbox")} className="text-left">
+        <button onClick={() => setView("inbox")} className="rounded-2xl text-left transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-primary">
           <StatPill label="In inbox" value={stats?.inboxCount ?? "—"} color="#f59e0b" icon="Inbox" />
         </button>
-        <button onClick={() => setView("calendar")} className="text-left">
+        <button onClick={() => setView("calendar")} className="rounded-2xl text-left transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-primary">
           <StatPill label="Due today" value={stats?.tasksToday ?? "—"} color="#10b981" icon="CalendarClock" />
         </button>
-        <button onClick={() => setView("calendar")} className="text-left">
+        <button onClick={() => setView("calendar")} className="rounded-2xl text-left transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-primary">
           <StatPill label="Overdue" value={stats?.tasksOverdue ?? "—"} color="#f43f5e" icon="AlertTriangle" />
         </button>
-        <button onClick={() => setView("projects")} className="text-left">
+        <button onClick={() => setView("projects")} className="rounded-2xl text-left transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-primary">
           <StatPill label="Active projects" value={stats?.activeProjects ?? "—"} color="#06b6d4" icon="FolderKanban" />
         </button>
       </div>
 
-      <IntelligencePanel />
-      {stats?.habitStats?.length > 0 && <HabitConstellation habits={stats.habitStats} />}
-      <PersonalMetrics />
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Today's focus — main column */}
         <div className="space-y-6 lg:col-span-2">
@@ -352,7 +349,7 @@ export function DashboardView() {
           <MoodCheckIn />
 
           {/* Review prompt */}
-          <SectionCard title="Reflection" icon="NotebookPen" className="bg-gradient-to-br from-violet-500/10 to-fuchsia-500/5">
+          <SectionCard title="Reflection" icon="NotebookPen" className="bg-accent/30">
             {reviewAge > 1 ? (
               <div>
                 <p className="text-sm">
@@ -401,6 +398,11 @@ export function DashboardView() {
           {/* Reading list */}
           <ReadingTracker />
         </div>
+      </div>
+      <div className="space-y-4" aria-label="Insights and tracking">
+        <IntelligencePanel />
+        {stats?.habitStats?.length > 0 && <HabitConstellation habits={stats.habitStats} />}
+        <PersonalMetrics />
       </div>
     </div>
   );
@@ -454,7 +456,7 @@ export function DayHero({ due, overdue, completed, name = "Kereez", onNavigate }
           <button onClick={() => navigate("agenda")} className="life-hero-button"><Icon name="CalendarDays" className="h-4 w-4" /> Agenda</button>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-4 self-start rounded-2xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-md sm:self-auto">
+      <div className="flex shrink-0 items-center gap-4 self-start rounded-xl border border-white/20 bg-black/40 px-4 py-3 sm:self-auto">
         <div><p className="text-xs text-white/80">Completed today</p><p className="mt-1 text-3xl font-semibold tabular-nums">{completed}</p></div>
         <div className="h-10 w-px bg-white/20" />
         <div><p className="text-xs text-white/80">Local time</p><p className="mt-1 text-xl font-semibold tabular-nums">{now ? new Intl.DateTimeFormat("en-GB",{timeZone:ZONE,hour:"2-digit",minute:"2-digit"}).format(now) : "—"}</p></div>
@@ -483,6 +485,18 @@ function DailyTimeline() {
   }).sort((a,b) => +a.d - +b.d);
   const first = Math.min(8, ...rows.map(r=>r.hour), now?localHour(now):8);
   const last = Math.max(20, ...rows.map(r=>r.hour), now?localHour(now):20);
+  const timelineScroll = useRef<HTMLDivElement>(null);
+  const positionedDate = useRef<string | null>(null);
+  // Start near the current hour once per day; later clock ticks never override user scrolling.
+  useEffect(() => {
+    if (!now || isLoading || isError || positionedDate.current === date) return;
+    const element = timelineScroll.current;
+    const hour = element?.querySelector<HTMLElement>('[data-current-hour="true"]');
+    if (!element || !hour) return;
+    element.scrollLeft += hour.getBoundingClientRect().left - element.getBoundingClientRect().left;
+    positionedDate.current = date;
+  }, [now, isLoading, isError, date]);
+
   async function reschedule(id: string, hour: number, minute = 0) {
     const row = rows.find(r => r.item.id === id && r.movable);
     if (!row || update.isPending || hour < 0 || hour > 23 || minute < 0 || minute > 59) return;
@@ -498,16 +512,16 @@ function DailyTimeline() {
         <span>{rows.length} scheduled item{rows.length === 1 ? "" : "s"} · Casablanca time</span>
         <span>Drag timed blocks to reschedule · click to open</span>
       </div>
-      <div className="overflow-x-auto pb-2">
+      <div ref={timelineScroll} className="overflow-x-auto pb-2" aria-label="Today’s hourly agenda">
         <div className="flex min-w-max gap-1.5">
-          {Array.from({length:last-first+1},(_,index)=>first+index).map(hour => <div key={hour} onDragOver={e=>{if(dragging){e.preventDefault();setTarget(hour);}}} onDragLeave={()=>setTarget(null)} onDrop={e=>{e.preventDefault();if(dragging)void reschedule(dragging,hour);setDragging(null);setTarget(null);}} className={"life-time-slot " + (target===hour?"life-drop-target ":"") + (now && hour===localHour(now)?"life-current-hour":"")}>
+          {Array.from({length:last-first+1},(_,index)=>first+index).map(hour => <div key={hour} data-current-hour={!!now && hour === localHour(now)} onDragOver={e=>{if(dragging){e.preventDefault();setTarget(hour);}}} onDragLeave={()=>setTarget(null)} onDrop={e=>{e.preventDefault();if(dragging)void reschedule(dragging,hour);setDragging(null);setTarget(null);}} className={"life-time-slot " + (target===hour?"life-drop-target ":"") + (now && hour===localHour(now)?"life-current-hour":"")}>
             <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted-foreground">{String(hour).padStart(2,"0")}:00{now && hour===localHour(now) && <span className="h-2 w-2 rounded-full bg-primary" title="Current hour" />}</div>
             {rows.filter(r=>r.hour===hour).map(r=>{
               const color= r.item.project?.color || ITEM_TYPE_MAP[r.item.type]?.color || "#a78bfa";
               return <div key={r.item.id} draggable={r.movable && !update.isPending} onDragStart={e=>{setDragging(r.item.id);e.dataTransfer.setData("text/plain",r.item.id);e.dataTransfer.effectAllowed="move";}} onDragEnd={()=>{setDragging(null);setTarget(null);}} className="life-time-block" style={{borderLeftColor:color}}>
                 <button className="w-full break-words text-left text-xs font-semibold leading-snug" onClick={()=>openItemDetail(r.item.id)}>{r.item.title}</button>
                 <div className="mt-1 text-[10px] text-muted-foreground">{String(r.hour).padStart(2,"0")}:{String(r.minute).padStart(2,"0")}{r.movable?" · timed":" · fixed"}</div>
-                {r.movable && <div className="mt-1 flex gap-1">{[-30,30].map(delta=>{const total=r.hour*60+r.minute+delta;return <button key={delta} disabled={update.isPending||total<0||total>=1440} aria-label={delta<0?"Move "+r.item.title+" 30 minutes earlier":"Move "+r.item.title+" 30 minutes later"} className="rounded border px-1 py-0.5 text-[10px] hover:bg-muted disabled:opacity-40" onClick={()=>void reschedule(r.item.id,Math.floor(total/60),total%60)}>{delta<0?"−30":"＋30"}</button>;})}</div>}
+                {r.movable && <div className="mt-1 flex gap-1">{[-30,30].map(delta=>{const total=r.hour*60+r.minute+delta;return <button key={delta} disabled={update.isPending||total<0||total>=1440} aria-label={delta<0?"Move "+r.item.title+" 30 minutes earlier":"Move "+r.item.title+" 30 minutes later"} className="min-h-8 min-w-9 rounded-md border px-1.5 py-1 text-xs hover:bg-muted disabled:opacity-40" onClick={()=>void reschedule(r.item.id,Math.floor(total/60),total%60)}>{delta<0?"−30":"＋30"}</button>;})}</div>}
               </div>;
             })}
           </div>)}

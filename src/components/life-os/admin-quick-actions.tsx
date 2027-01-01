@@ -53,11 +53,10 @@ export function AdminQuickActions({ domainId, items, loading }: {
 
   return (
     <section className="space-y-4" aria-label="Admin dashboard" aria-busy={loading}>
-      <div className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/12 via-card to-cyan-500/8 p-5 sm:p-7">
-        <span className="pointer-events-none absolute -right-12 -top-28 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card p-5 sm:p-7">
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0">
-            <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-violet-700 dark:text-violet-300">
+            <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
               <Icon name="PanelsTopLeft" className="h-4 w-4" /> Admin desk
             </div>
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Keep the loose ends in one place.</h2>
@@ -80,7 +79,7 @@ export function AdminQuickActions({ domainId, items, loading }: {
         </dl>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Next up" icon="ListTodo" color="text-violet-700 dark:text-violet-300"
+        <Panel title="Next up" icon="ListTodo" color="text-primary"
           count={next.length} hint="Dated actions first.">
           {loading ? <Loading /> : lane(next, false)}
         </Panel>

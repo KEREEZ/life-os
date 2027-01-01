@@ -104,10 +104,10 @@ export function DomainView({ domainKey }: { domainKey: string }) {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           onClick={() => useLifeOS.getState().setView("sanctuary")}
-          className="group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-violet-500/20 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent p-5 text-left transition-all hover:border-violet-500/40 hover:shadow-md"
+          className="group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-primary/20 bg-card p-5 text-left transition-all hover:border-primary/40"
         >
           <div className="pointer-events-none absolute -left-8 -top-8 h-32 w-32 rounded-full bg-violet-500/10 blur-2xl" />
-          <span className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-400 to-fuchsia-500 text-white shadow-sm">
+          <span className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
             <Icon name="Leaf" className="h-6 w-6" />
           </span>
           <div className="relative flex-1">

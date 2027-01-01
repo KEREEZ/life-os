@@ -36,7 +36,7 @@ export function ReviewsView() {
         icon="NotebookPen"
         color="#a78bfa"
         actions={
-          <Button onClick={() => setDrafting(true)} className="gap-1.5 bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
+          <Button onClick={() => setDrafting(true)} className="gap-1.5">
             <Icon name="NotebookPen" className="h-4 w-4" /> New reflection
           </Button>
         }

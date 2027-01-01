@@ -33,19 +33,20 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-card/90 px-4 backdrop-blur-md">
-      <div className="h-10 w-10 shrink-0 md:hidden" aria-hidden="true" />
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
+      <div className="h-11 w-11 shrink-0 md:hidden" aria-hidden="true" />
       {/* Search */}
       <Popover open={open && q.length > 0} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
-          <div className="relative w-full max-w-md">
+          <div className="relative min-w-0 flex-1 max-w-md">
             <Icon name="Search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
               onChange={(e) => updateSearch(e.target.value)}
               onFocus={() => setOpen(q.length > 0)}
               placeholder="Search your brain…"
-              className="h-9 bg-muted/50 pl-9 pr-16"
+              aria-label="Search LifeOS"
+              className="h-11 bg-muted/40 pl-9 pr-8 sm:pr-16"
             />
             <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
               /
@@ -53,7 +54,7 @@ export function Topbar() {
           </div>
         </PopoverAnchor>
         <PopoverContent
-          className="w-[420px] p-0"
+          className="w-[420px] max-w-[calc(100vw-2rem)] p-0"
           align="start"
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
@@ -109,7 +110,7 @@ export function Topbar() {
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9"
+          className="h-11 w-11"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
           disabled={!mounted}
           aria-label={mounted && resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
@@ -119,7 +120,8 @@ export function Topbar() {
 
         <Button
           onClick={() => setQuickCaptureOpen(true)}
-          className="h-9 gap-1.5 bg-[#6f0f15] text-white shadow-sm hover:bg-[#8a2631]"
+          aria-label="Quick Capture"
+          className="h-11 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
         >
           <Icon name="Zap" className="h-4 w-4" />
           <span className="hidden sm:inline">Quick Capture</span>

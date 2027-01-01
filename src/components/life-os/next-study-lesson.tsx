@@ -56,10 +56,10 @@ export function NextStudyLesson({projectId}:{projectId:string}) {
     });
   }
   return (
-    <section aria-label="Prochain cours" className="space-y-4 rounded-2xl border border-indigo-500/25 bg-indigo-500/5 p-4 sm:p-5">
+    <section aria-label="Prochain cours" className="space-y-3 rounded-2xl border border-primary/25 bg-card p-4 sm:p-5">
       <div className="space-y-2">
-        <p className="flex items-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-300"><GraduationCap size={17}/> Prochain cours</p>
-        <h2 className="text-lg font-semibold leading-snug">{lesson.title}</h2>
+        <p className="flex items-center gap-2 text-sm font-semibold text-primary"><GraduationCap size={17}/> Prochain cours</p>
+        <h2 className="text-xl font-semibold leading-snug tracking-tight">{lesson.title}</h2>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           {schedule&&<span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>{schedule}</span>}
           {Number.isFinite(next.metadata.estimatedMinutes)&&<span className="inline-flex items-center gap-1.5"><Clock3 size={14}/>{next.metadata.estimatedMinutes} min</span>}
@@ -70,7 +70,7 @@ export function NextStudyLesson({projectId}:{projectId:string}) {
         {support.source?<p className="text-sm text-muted-foreground">Support prêt · {support.source.pageCount} pages importées</p>:
           note&&<p className="text-sm text-muted-foreground" role="status">{note}</p>}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 [&>button]:min-h-10">
         {support.source?<Button onClick={()=>openStudySource(support.source!.id)}><BookOpen size={16}/> Commencer le cours</Button>:
           <Button variant="outline" onClick={()=>openItemDetail(lesson.id)}>Voir le créneau</Button>}
         <Button variant="outline" disabled={update.isPending} onClick={()=>updateProgress("done")}>Marquer terminé</Button>
